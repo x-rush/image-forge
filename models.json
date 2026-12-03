@@ -1,17 +1,20 @@
 {
-  "$comment": "image-forge model registry. MODELS ARE THE FIXED LIST (user-mandated five); providers are channels - a model may be sold on one or both. Each model's availability maps channel -> channel-specific config (endpoint slug + param enums), probed from live schemas 2026-10-09. Prices: fal = per image (verified from pricingInfoOverride); replicate = per-output image from model page where published, else null (=check web). Adding a channel/model = edit this JSON only.",
+  "$comment": "image-forge 注册表 v2：端点(ops)×通道(channels)×参数规格(params)+价格。fal 为默认通道，Replicate 为一等通道（同标准接入）。schema 来源：fal OpenAPI 存档 / Replicate 公开模型页内嵌 schema（2026-11-26）。加模型=改 JSON；新参数只需在 params 加一行即可被 CLI/校验/文档自动接管。",
+  "schema_version": 2,
   "default_provider": "fal",
   "providers": {
     "fal": {
-      "description": "fal.ai gateway (sync REST, POST fal.run/<endpoint>)",
+      "kind": "fal-queue",
       "auth_env": "FAL_KEY",
+      "priority": 1,
       "docs": "https://fal.ai"
     },
     "replicate": {
-      "description": "Replicate (async predictions, POST /v1/models/<slug>/predictions + poll)",
+      "kind": "replicate-predictions",
       "auth_env": "REPLICATE_API_TOKEN",
-      "docs": "https://replicate.com/docs",
-      "setup": "Env var REPLICATE_API_TOKEN, or providers/token.txt (gitignored)"
+      "auth_file": "providers/token.txt",
+      "priority": 2,
+      "docs": "https://replicate.com/docs"
     }
   },
   "models": {
@@ -20,419 +23,1949 @@
       "model": "Nano Banana 2.1",
       "best_for": "photo retouching / in-place editing (highest identity retention)",
       "identity_anchors": "verified on fal 2026-10-06 (SSIM 0.97)",
-      "availability": {
+      "edit_ssim_verified": 0.975,
+      "best_edit_channel": "fal",
+      "channels": {
         "fal": {
-          "endpoint": "google/nano-banana-2.1",
-          "edit_endpoint": "google/nano-banana-2.1/edit",
-          "param_style": "fal-nb21",
-          "params": {
-            "aspect_ratios": [
-              "21:9",
-              "16:9",
-              "3:2",
-              "4:3",
-              "5:4",
-              "1:1",
-              "4:5",
-              "3:4",
-              "2:3",
-              "9:16",
-              "4:1",
-              "1:4"
-            ],
-            "resolutions": [
-              "1K",
-              "2K",
-              "4K"
-            ],
-            "seed": true,
-            "output_format": [
-              "jpeg",
-              "png",
-              "webp"
-            ]
+          "priority": 1,
+          "ops": {
+            "t2i": {
+              "path": "google/nano-banana-2.1",
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                }
+              },
+              "params": {
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "21:9",
+                    "16:9",
+                    "3:2",
+                    "4:3",
+                    "5:4",
+                    "1:1",
+                    "4:5",
+                    "3:4",
+                    "2:3",
+                    "9:16",
+                    "4:1",
+                    "1:4"
+                  ],
+                  "default": "1:1"
+                },
+                "resolution": {
+                  "type": "string",
+                  "enum": [
+                    "1K",
+                    "2K",
+                    "4K"
+                  ],
+                  "default": "1K"
+                },
+                "seed": {
+                  "type": "integer"
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpeg",
+                    "png",
+                    "webp"
+                  ],
+                  "default": "jpeg"
+                }
+              },
+              "schema": {
+                "status": "missing",
+                "source": "registry-fallback",
+                "note": "存档 404，参数以旧 registry 为准；需重新 harvest"
+              }
+            },
+            "edit": {
+              "path": "google/nano-banana-2.1/edit",
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                },
+                "images": {
+                  "field": "image_urls",
+                  "list": true
+                }
+              },
+              "params": {
+                "video_url": {
+                  "desc": "Optional video to use as input context. Accepts an http(s)/data URL to a video file (downl"
+                },
+                "num_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "The number of images to generate."
+                },
+                "sync_mode": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+                },
+                "system_prompt": {
+                  "type": "string",
+                  "default": "",
+                  "desc": "Optional system instruction that steers the model's persona and output style across the re"
+                },
+                "seed": {
+                  "desc": "The seed for the random number generator."
+                },
+                "enable_web_search": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "Enable web search for the image generation task. This will allow the model to use the late"
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpeg",
+                    "png",
+                    "webp"
+                  ],
+                  "default": "png",
+                  "desc": "The format of the generated image."
+                },
+                "safety_tolerance": {
+                  "type": "string",
+                  "enum": [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6"
+                  ],
+                  "default": "4",
+                  "desc": "The safety tolerance level for content moderation. 1 is the most strict (blocks most conte"
+                },
+                "pdf_url": {
+                  "desc": "Optional PDF document to use as input context. Accepts an http(s)/data URL (downloaded and"
+                },
+                "limit_generations": {
+                  "type": "boolean",
+                  "default": true,
+                  "desc": "Experimental parameter to limit the number of generations from each round of prompting to "
+                },
+                "thinking_level": {
+                  "desc": "When set, enables model thinking with the given level ('minimal' or 'high') and includes t"
+                },
+                "aspect_ratio": {
+                  "default": "auto",
+                  "desc": "The aspect ratio of the generated image. Supports extreme ratios: 4:1, 1:4, 8:1, 1:8."
+                },
+                "audio_url": {
+                  "desc": "Optional audio file to use as input context. Accepts an http(s)/data URL (downloaded and s"
+                },
+                "resolution": {
+                  "type": "string",
+                  "enum": [
+                    "0.5K",
+                    "1K",
+                    "2K",
+                    "4K"
+                  ],
+                  "default": "1K",
+                  "desc": "The resolution of the image to generate."
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "fal-openapi",
+                "path": "fal-ai/nano-banana-2/edit",
+                "required": [
+                  "prompt"
+                ]
+              }
+            }
           },
-          "price_usd": 0.08,
-          "price_multiplier_by_resolution": {
-            "2K": 1.5,
-            "4K": 2
-          },
-          "edit_ssim_verified": 0.975,
-          "verified_date": "2026-10-09"
+          "price": {
+            "kind": "per_image",
+            "tiers": [
+              {
+                "criteria": {},
+                "usd": 0.08
+              }
+            ],
+            "multipliers": {
+              "resolution": {
+                "2K": 1.5,
+                "4K": 2
+              }
+            },
+            "verified_at": "2026-10-09（待按控制台校准）",
+            "source": "fal 目录/历史采集"
+          }
         },
         "replicate": {
-          "slug": "google/nano-banana-2.1",
-          "edit_via": "image_input (same model, conversational edit)",
-          "param_style": "replicate-nb21",
-          "edit_behavior": "VERIFIED 2026-10-09: t2i OK (14.5s); edit repaints the whole scene despite aspect_ratio=match_input_image (A/B vs fal: SSIM 0.20 vs 0.83, scene/plants/light all regenerated). VERDICT: use fal channel for photo retouching; replicate channel fine for t2i and 're-imagined edits'.",
-          "params": {
-            "aspect_ratios": [
-              "match_input_image",
-              "1:1",
-              "1:4",
-              "1:8",
-              "2:3",
-              "3:2",
-              "3:4",
-              "4:1",
-              "4:3",
-              "4:5",
-              "5:4",
-              "8:1",
-              "9:16",
-              "16:9",
-              "21:9"
-            ],
-            "resolutions": [
-              "1K",
-              "2K",
-              "4K"
-            ],
-            "output_format": [
-              "jpg",
-              "png"
-            ]
+          "priority": 2,
+          "ops": {
+            "t2i": {
+              "slug": "google/nano-banana-2.1",
+              "version": "1a60fc9617df7dcfddf849b5a9a11160d8629dbf3ee02dcaae2ac84d14a3b8d6",
+              "official": true,
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                }
+              },
+              "params": {
+                "resolution": {
+                  "type": "string",
+                  "enum": [
+                    "1K",
+                    "2K",
+                    "4K"
+                  ],
+                  "default": "1K",
+                  "desc": "Resolution of the generated image. Higher resolutions take longer to generate."
+                },
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "match_input_image",
+                    "1:1",
+                    "1:4",
+                    "1:8",
+                    "2:3",
+                    "3:2",
+                    "3:4",
+                    "4:1",
+                    "4:3",
+                    "4:5",
+                    "5:4",
+                    "8:1",
+                    "9:16",
+                    "16:9",
+                    "21:9"
+                  ],
+                  "default": "match_input_image",
+                  "desc": "Aspect ratio of the generated image"
+                },
+                "image_search": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "Use Google Image Search grounding to find web images as visual context for generation. When enabled, web search is also used automatically."
+                },
+                "google_search": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "Use Google Web Search grounding to generate images based on real-time information (e.g. weather, sports scores, recent events)."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpg",
+                    "png"
+                  ],
+                  "default": "jpg",
+                  "desc": "Format of the output image"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "replicate-model-page",
+                "required": [
+                  "prompt"
+                ]
+              }
+            },
+            "edit": {
+              "slug": "google/nano-banana-2.1",
+              "version": "1a60fc9617df7dcfddf849b5a9a11160d8629dbf3ee02dcaae2ac84d14a3b8d6",
+              "official": true,
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                },
+                "images": {
+                  "field": "image_input",
+                  "list": true
+                }
+              },
+              "params": {
+                "resolution": {
+                  "type": "string",
+                  "enum": [
+                    "1K",
+                    "2K",
+                    "4K"
+                  ],
+                  "default": "1K",
+                  "desc": "Resolution of the generated image. Higher resolutions take longer to generate."
+                },
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "match_input_image",
+                    "1:1",
+                    "1:4",
+                    "1:8",
+                    "2:3",
+                    "3:2",
+                    "3:4",
+                    "4:1",
+                    "4:3",
+                    "4:5",
+                    "5:4",
+                    "8:1",
+                    "9:16",
+                    "16:9",
+                    "21:9"
+                  ],
+                  "default": "match_input_image",
+                  "desc": "Aspect ratio of the generated image"
+                },
+                "image_search": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "Use Google Image Search grounding to find web images as visual context for generation. When enabled, web search is also used automatically."
+                },
+                "google_search": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "Use Google Web Search grounding to generate images based on real-time information (e.g. weather, sports scores, recent events)."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpg",
+                    "png"
+                  ],
+                  "default": "jpg",
+                  "desc": "Format of the output image"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "replicate-model-page",
+                "required": [
+                  "prompt"
+                ]
+              }
+            }
           },
-          "price_usd": null,
-          "price_note": "Replicate 按 GPU 运行时长计费（不公开按张价）。参考基准（官方 API 直连价）：nb21 ≈$0.034-0.04/1K；OpenAI 系 quality=high ≈$0.05-0.16/张按档。精确到账请查 replicate.com 账单页。",
-          "edit_ssim_verified": 0.174,
-          "verified_date": "2026-10-09"
+          "price": {
+            "kind": "per_image",
+            "tiers": [
+              {
+                "criteria": {
+                  "resolution": "1K"
+                },
+                "usd": 0.0336
+              },
+              {
+                "criteria": {
+                  "resolution": "2K"
+                },
+                "usd": 0.0504
+              },
+              {
+                "criteria": {
+                  "resolution": "4K"
+                },
+                "usd": 0.1134
+              }
+            ],
+            "note": "Replicate 按输出图计费（页面 billingConfig 采集）",
+            "verified_at": "2026-11-26（公开页 billingConfig）",
+            "source": "replicate model page embedded billingConfig"
+          },
+          "version": "1a60fc9617df7dcfddf849b5a9a11160d8629dbf3ee02dcaae2ac84d14a3b8d6",
+          "official": true
         }
       },
-      "best_edit_channel": "fal"
+      "pick": {
+        "default": "fal",
+        "edit": "fal",
+        "t2i_hint": "replicate 更便宜（见 reference/channels.md）"
+      }
     },
     "grok2": {
       "vendor": "xAI",
       "model": "Grok Imagine Image",
       "best_for": "fast iteration, T2I workhorse",
       "identity_anchors": "edit verified on fal 2026-10-06 (SSIM 0.96)",
-      "availability": {
+      "edit_ssim_verified": 0.746,
+      "best_edit_channel": "replicate",
+      "channels": {
         "fal": {
-          "endpoint": "xai/grok-imagine-image/v2.0/text-to-image",
-          "edit_endpoint": "xai/grok-imagine-image/v2.0/edit",
-          "param_style": "fal-grok2",
-          "params": {
-            "aspect_ratios": [
-              "2:1",
-              "20:9",
-              "19.5:9",
-              "16:9",
-              "4:3",
-              "3:2",
-              "1:1",
-              "2:3",
-              "3:4",
-              "9:16",
-              "9:19.5",
-              "9:20"
-            ],
-            "resolutions": [
-              "1k",
-              "2k"
-            ],
-            "quality": [
-              "low",
-              "medium"
-            ],
-            "output_format": [
-              "jpeg",
-              "png",
-              "webp"
-            ]
+          "priority": 1,
+          "ops": {
+            "t2i": {
+              "path": "xai/grok-imagine-image/v2.0/text-to-image",
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                }
+              },
+              "params": {
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpeg",
+                    "png",
+                    "webp"
+                  ],
+                  "default": "jpeg",
+                  "desc": "The format of the generated image."
+                },
+                "num_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate."
+                },
+                "sync_mode": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+                },
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium"
+                  ],
+                  "default": "medium",
+                  "desc": "Quality level of the generated image."
+                },
+                "enable_safety_checker": {
+                  "type": "boolean",
+                  "default": true,
+                  "desc": "Authorized callers may set false to request relaxed screening."
+                },
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "2:1",
+                    "20:9",
+                    "19.5:9",
+                    "16:9",
+                    "4:3",
+                    "3:2",
+                    "1:1",
+                    "2:3",
+                    "3:4",
+                    "9:16",
+                    "9:19.5",
+                    "9:20",
+                    "1:2"
+                  ],
+                  "default": "1:1",
+                  "desc": "Aspect ratio of the generated image."
+                },
+                "resolution": {
+                  "type": "string",
+                  "enum": [
+                    "1k",
+                    "2k"
+                  ],
+                  "default": "1k",
+                  "desc": "Resolution of the generated image. `1k` for standard resolution, `2k` for high resolution."
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "fal-openapi",
+                "path": "xai/grok-imagine-image/v2.0/text-to-image",
+                "required": [
+                  "prompt"
+                ]
+              }
+            },
+            "edit": {
+              "path": "xai/grok-imagine-image/v2.0/edit",
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                },
+                "images": {
+                  "field": "image_urls",
+                  "list": true
+                }
+              },
+              "params": {
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpeg",
+                    "png",
+                    "webp"
+                  ],
+                  "default": "jpeg",
+                  "desc": "The format of the generated image."
+                },
+                "num_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate."
+                },
+                "sync_mode": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+                },
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium"
+                  ],
+                  "default": "medium",
+                  "desc": "Quality level of the edited image."
+                },
+                "enable_safety_checker": {
+                  "type": "boolean",
+                  "default": true,
+                  "desc": "Authorized callers may set false to request relaxed screening."
+                },
+                "resolution": {
+                  "type": "string",
+                  "enum": [
+                    "1k",
+                    "2k"
+                  ],
+                  "default": "1k",
+                  "desc": "Resolution of the generated image. `1k` for standard resolution, `2k` for high resolution."
+                },
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "2:1",
+                    "20:9",
+                    "19.5:9",
+                    "16:9",
+                    "4:3",
+                    "3:2",
+                    "1:1",
+                    "2:3",
+                    "3:4",
+                    "9:16",
+                    "9:19.5",
+                    "9:20",
+                    "1:2"
+                  ],
+                  "default": "auto",
+                  "desc": "Aspect ratio of the edited image. When set to `auto` (the default), the output preserves t"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "fal-openapi",
+                "path": "xai/grok-imagine-image/v2.0/edit",
+                "required": [
+                  "prompt"
+                ]
+              }
+            }
           },
-          "price_usd": 0.06,
-          "price_low_usd": 0.04,
-          "price_multiplier_by_resolution": {
-            "2k": 1.4
-          },
-          "edit_extra_usd": 0.01,
-          "edit_ssim_verified": 0.746,
-          "verified_date": "2026-10-09"
+          "price": {
+            "kind": "per_image",
+            "tiers": [
+              {
+                "criteria": {
+                  "quality": "low"
+                },
+                "usd": 0.04
+              },
+              {
+                "criteria": {},
+                "usd": 0.06
+              }
+            ],
+            "multipliers": {
+              "resolution": {
+                "2k": 1.4
+              }
+            },
+            "verified_at": "2026-10-09（待按控制台校准）",
+            "source": "fal 目录/历史采集"
+          }
         },
         "replicate": {
-          "slug": "xai/grok-imagine-image",
-          "edit_via": "image input",
-          "param_style": "replicate-grok2",
-          "params": {
-            "aspect_ratios": [
-              "1:1",
-              "16:9",
-              "9:16",
-              "4:3",
-              "3:4",
-              "3:2",
-              "2:3",
-              "2:1",
-              "1:2",
-              "19.5:9",
-              "9:19.5",
-              "20:9",
-              "9:20",
-              "auto"
-            ],
-            "quality": null,
-            "output_format": null
+          "priority": 2,
+          "ops": {
+            "t2i": {
+              "slug": "xai/grok-imagine-image",
+              "version": "6de698b180e9c4c88279add987557089db98e9af028c58670fd741d983f37964",
+              "official": true,
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                }
+              },
+              "params": {
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "1:1",
+                    "16:9",
+                    "9:16",
+                    "4:3",
+                    "3:4",
+                    "3:2",
+                    "2:3",
+                    "2:1",
+                    "1:2",
+                    "19.5:9",
+                    "9:19.5",
+                    "20:9",
+                    "9:20",
+                    "auto"
+                  ],
+                  "default": "1:1",
+                  "desc": "Aspect ratio of the generated image. Ignored when editing an image."
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "replicate-model-page",
+                "required": [
+                  "prompt"
+                ]
+              }
+            },
+            "edit": {
+              "slug": "xai/grok-imagine-image",
+              "version": "6de698b180e9c4c88279add987557089db98e9af028c58670fd741d983f37964",
+              "official": true,
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                },
+                "images": {
+                  "field": "image",
+                  "list": false
+                }
+              },
+              "params": {
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "1:1",
+                    "16:9",
+                    "9:16",
+                    "4:3",
+                    "3:4",
+                    "3:2",
+                    "2:3",
+                    "2:1",
+                    "1:2",
+                    "19.5:9",
+                    "9:19.5",
+                    "20:9",
+                    "9:20",
+                    "auto"
+                  ],
+                  "default": "1:1",
+                  "desc": "Aspect ratio of the generated image. Ignored when editing an image."
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "replicate-model-page",
+                "required": [
+                  "prompt"
+                ]
+              }
+            }
           },
-          "price_usd": null,
-          "price_note": "Replicate 按 GPU 运行时长计费（不公开按张价）。参考基准（官方 API 直连价）：nb21 ≈$0.034-0.04/1K；OpenAI 系 quality=high ≈$0.05-0.16/张按档。精确到账请查 replicate.com 账单页。",
-          "edit_ssim_verified": 0.951,
-          "verified_date": "2026-10-09"
+          "price": {
+            "kind": "per_image",
+            "tiers": [
+              {
+                "criteria": {},
+                "usd": 0.02
+              }
+            ],
+            "note": "Replicate 按输出图计费（页面 billingConfig 采集）",
+            "verified_at": "2026-11-26（公开页 billingConfig）",
+            "source": "replicate model page embedded billingConfig"
+          },
+          "version": "6de698b180e9c4c88279add987557089db98e9af028c58670fd741d983f37964",
+          "official": true
         }
       },
-      "best_edit_channel": "replicate"
+      "pick": {
+        "default": "fal",
+        "edit": "replicate",
+        "t2i_hint": "replicate 更便宜（见 reference/channels.md）"
+      }
     },
     "gpt2": {
       "vendor": "OpenAI",
       "model": "GPT Image 2",
       "best_for": "images containing heavy text; transparent background",
       "identity_anchors": "edit verified on fal 2026-10-06 (SSIM 0.75, moderate repaint)",
-      "availability": {
+      "edit_ssim_verified": 0.21,
+      "best_edit_channel": "fal",
+      "channels": {
         "fal": {
-          "endpoint": "openai/gpt-image-2",
-          "edit_endpoint": "openai/gpt-image-2/edit",
-          "param_style": "fal-openai",
-          "params": {
-            "image_sizes": [
-              "square_hd",
-              "square",
-              "portrait_4_3",
-              "portrait_16_9",
-              "landscape_4_3",
-              "landscape_16_9",
-              "auto"
-            ],
-            "quality": [
-              "auto",
-              "low",
-              "medium",
-              "high"
-            ],
-            "background": false,
-            "output_format": [
-              "jpeg",
-              "png",
-              "webp"
-            ]
+          "priority": 1,
+          "ops": {
+            "t2i": {
+              "path": "openai/gpt-image-2",
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                }
+              },
+              "params": {
+                "image_size": {
+                  "type": "string",
+                  "enum": [
+                    "square_hd",
+                    "square",
+                    "portrait_4_3",
+                    "portrait_16_9",
+                    "landscape_4_3",
+                    "landscape_16_9",
+                    "auto"
+                  ],
+                  "default": "auto"
+                },
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low",
+                    "medium",
+                    "high"
+                  ],
+                  "default": "auto"
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpeg",
+                    "png",
+                    "webp"
+                  ],
+                  "default": "jpeg"
+                }
+              },
+              "schema": {
+                "status": "missing",
+                "source": "registry-fallback",
+                "note": "存档 404，参数以旧 registry 为准；需重新 harvest"
+              }
+            },
+            "edit": {
+              "path": "openai/gpt-image-2/edit",
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                },
+                "images": {
+                  "field": "image_urls",
+                  "list": true
+                }
+              },
+              "params": {
+                "mask_url": {
+                  "desc": "The URL of the mask image to use for the generation. This indicates what part of the image"
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpeg",
+                    "png",
+                    "webp"
+                  ],
+                  "default": "png",
+                  "desc": "Output format for the images"
+                },
+                "num_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate"
+                },
+                "sync_mode": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+                },
+                "image_size": {
+                  "default": "auto",
+                  "desc": "The size of the generated image. Use 'auto' to infer from input images."
+                },
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low",
+                    "medium",
+                    "high"
+                  ],
+                  "default": "high",
+                  "desc": "Quality for the generated image. Use 'auto' to let the model pick the best quality for the"
+                },
+                "enable_safety_checker": {
+                  "type": "boolean",
+                  "default": true,
+                  "desc": "Authorized callers may set false to request relaxed screening."
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "transparent",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Background for the generated image"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "fal-openapi",
+                "path": "openai/gpt-image-2/edit",
+                "required": [
+                  "prompt",
+                  "image_urls"
+                ]
+              }
+            }
           },
-          "price_usd": 0.16,
-          "edit_ssim_verified": 0.21,
-          "verified_date": "2026-10-09"
+          "price": {
+            "kind": "per_image",
+            "tiers": [
+              {
+                "criteria": {},
+                "usd": 0.16
+              }
+            ],
+            "verified_at": "2026-10-09（待按控制台校准）",
+            "source": "fal 目录/历史采集"
+          }
         },
         "replicate": {
-          "slug": "openai/gpt-image-2",
-          "edit_via": "input_images",
-          "param_style": "replicate-openai",
-          "params": {
-            "aspect_ratios": [
-              "1:1",
-              "3:2",
-              "2:3",
-              "4:3",
-              "3:4",
-              "16:9",
-              "9:16",
-              "auto"
-            ],
-            "quality": [
-              "auto",
-              "low",
-              "medium",
-              "high"
-            ],
-            "background": [
-              "auto",
-              "transparent",
-              "opaque"
-            ],
-            "output_format": [
-              "png",
-              "jpeg",
-              "webp"
-            ]
+          "priority": 2,
+          "ops": {
+            "t2i": {
+              "slug": "openai/gpt-image-2",
+              "version": "908bcfa2e19156493c75034accef381f9ee16915304953b011b583be8e2db51a",
+              "official": true,
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                }
+              },
+              "params": {
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "auto"
+                  ],
+                  "default": "auto",
+                  "desc": "The quality of the generated image"
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Set whether the background is opaque or choose automatically. GPT Image 2 does not support transparent backgrounds."
+                },
+                "moderation": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low"
+                  ],
+                  "default": "auto",
+                  "desc": "Content moderation level"
+                },
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "1:1",
+                    "3:2",
+                    "2:3",
+                    "4:3",
+                    "3:4",
+                    "16:9",
+                    "9:16",
+                    "auto",
+                    "1024x1024",
+                    "1536x1024",
+                    "1024x1536",
+                    "1536x1152",
+                    "1152x1536",
+                    "2048x2048",
+                    "2048x1152",
+                    "1152x2048",
+                    "3840x2160",
+                    "2160x3840"
+                  ],
+                  "default": "1:1",
+                  "desc": "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "png",
+                    "jpeg",
+                    "webp"
+                  ],
+                  "default": "webp",
+                  "desc": "Output format"
+                },
+                "openai_api_key": {
+                  "type": "string",
+                  "desc": "Your OpenAI API key (optional - uses proxy if not provided)"
+                },
+                "number_of_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate (1-10)"
+                },
+                "output_compression": {
+                  "type": "integer",
+                  "default": 90,
+                  "desc": "Compression level (0-100%)"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "replicate-model-page",
+                "required": [
+                  "prompt"
+                ]
+              }
+            },
+            "edit": {
+              "slug": "openai/gpt-image-2",
+              "version": "908bcfa2e19156493c75034accef381f9ee16915304953b011b583be8e2db51a",
+              "official": true,
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                },
+                "images": {
+                  "field": "input_images",
+                  "list": true
+                }
+              },
+              "params": {
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "auto"
+                  ],
+                  "default": "auto",
+                  "desc": "The quality of the generated image"
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Set whether the background is opaque or choose automatically. GPT Image 2 does not support transparent backgrounds."
+                },
+                "moderation": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low"
+                  ],
+                  "default": "auto",
+                  "desc": "Content moderation level"
+                },
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "1:1",
+                    "3:2",
+                    "2:3",
+                    "4:3",
+                    "3:4",
+                    "16:9",
+                    "9:16",
+                    "auto",
+                    "1024x1024",
+                    "1536x1024",
+                    "1024x1536",
+                    "1536x1152",
+                    "1152x1536",
+                    "2048x2048",
+                    "2048x1152",
+                    "1152x2048",
+                    "3840x2160",
+                    "2160x3840"
+                  ],
+                  "default": "1:1",
+                  "desc": "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "png",
+                    "jpeg",
+                    "webp"
+                  ],
+                  "default": "webp",
+                  "desc": "Output format"
+                },
+                "openai_api_key": {
+                  "type": "string",
+                  "desc": "Your OpenAI API key (optional - uses proxy if not provided)"
+                },
+                "number_of_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate (1-10)"
+                },
+                "output_compression": {
+                  "type": "integer",
+                  "default": 90,
+                  "desc": "Compression level (0-100%)"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "replicate-model-page",
+                "required": [
+                  "prompt"
+                ]
+              }
+            }
           },
-          "price_usd": null,
-          "price_note": "Replicate 按 GPU 运行时长计费（不公开按张价）。参考基准（官方 API 直连价）：nb21 ≈$0.034-0.04/1K；OpenAI 系 quality=high ≈$0.05-0.16/张按档。精确到账请查 replicate.com 账单页。",
-          "edit_ssim_verified": 0.077,
-          "verified_date": "2026-10-09"
+          "price": {
+            "kind": "per_image",
+            "tiers": [
+              {
+                "criteria": {
+                  "quality": "auto"
+                },
+                "usd": 0.128
+              },
+              {
+                "criteria": {
+                  "quality": "low"
+                },
+                "usd": 0.012
+              },
+              {
+                "criteria": {
+                  "quality": "medium"
+                },
+                "usd": 0.047
+              },
+              {
+                "criteria": {
+                  "quality": "high"
+                },
+                "usd": 0.128
+              }
+            ],
+            "note": "Replicate 按输出图计费（页面 billingConfig 采集）",
+            "verified_at": "2026-11-26（公开页 billingConfig）",
+            "source": "replicate model page embedded billingConfig"
+          },
+          "version": "908bcfa2e19156493c75034accef381f9ee16915304953b011b583be8e2db51a",
+          "official": true
         }
       },
-      "best_edit_channel": "fal"
+      "pick": {
+        "default": "fal",
+        "edit": "fal",
+        "t2i_hint": "replicate 更便宜（见 reference/channels.md）"
+      }
     },
     "flare": {
       "vendor": "OpenAI",
       "model": "GPT Image 2.5 Flare",
       "best_for": "premium quality edits (SSIM 0.95 high)",
       "identity_anchors": "edit verified on fal 2026-10-06 (high 0.95 / max 0.90)",
-      "availability": {
+      "edit_ssim_verified": 0.919,
+      "best_edit_channel": "fal",
+      "channels": {
         "fal": {
-          "endpoint": "openai/gpt-image-2.5/flare/text-to-image",
-          "edit_endpoint": "openai/gpt-image-2.5/flare/edit",
-          "param_style": "fal-openai25",
-          "params": {
-            "image_sizes": [
-              "square_hd",
-              "square",
-              "portrait_4_3",
-              "portrait_16_9",
-              "landscape_4_3",
-              "landscape_16_9",
-              "auto"
-            ],
-            "quality": [
-              "auto",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
-            "default_quality": "max",
-            "background": [
-              "auto",
-              "transparent",
-              "opaque"
-            ],
-            "output_format": [
-              "jpeg",
-              "png",
-              "webp"
-            ],
-            "output_compression": true
+          "priority": 1,
+          "ops": {
+            "t2i": {
+              "path": "openai/gpt-image-2.5/flare/text-to-image",
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                }
+              },
+              "params": {
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ],
+                  "default": "high",
+                  "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage"
+                },
+                "sync_mode": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+                },
+                "enable_safety_checker": {
+                  "type": "boolean",
+                  "default": true,
+                  "desc": "Authorized callers may set false to request relaxed screening."
+                },
+                "image_size": {
+                  "default": "landscape_4_3",
+                  "desc": "The size of the generated image. Supports preset names, explicit {width, height}, or 'auto"
+                },
+                "num_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate"
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "transparent",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Background for the generated image"
+                },
+                "output_compression": {
+                  "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpeg",
+                    "png",
+                    "webp"
+                  ],
+                  "default": "png",
+                  "desc": "Output format for the images"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "fal-openapi",
+                "path": "openai/gpt-image-2.5/flare/text-to-image",
+                "required": [
+                  "prompt"
+                ]
+              }
+            },
+            "edit": {
+              "path": "openai/gpt-image-2.5/flare/edit",
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                },
+                "images": {
+                  "field": "image_urls",
+                  "list": true
+                }
+              },
+              "params": {
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ],
+                  "default": "high",
+                  "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage"
+                },
+                "mask_url": {
+                  "desc": "The URL of the mask image to use for the generation. This indicates what part of the image"
+                },
+                "enable_safety_checker": {
+                  "type": "boolean",
+                  "default": true,
+                  "desc": "Authorized callers may set false to request relaxed screening."
+                },
+                "sync_mode": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+                },
+                "image_size": {
+                  "default": "auto",
+                  "desc": "The size of the generated image. Use 'auto' to infer from input images."
+                },
+                "num_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate"
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "transparent",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Background for the generated image"
+                },
+                "output_compression": {
+                  "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpeg",
+                    "png",
+                    "webp"
+                  ],
+                  "default": "png",
+                  "desc": "Output format for the images"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "fal-openapi",
+                "path": "openai/gpt-image-2.5/flare/edit",
+                "required": [
+                  "prompt",
+                  "image_urls"
+                ]
+              }
+            }
           },
-          "price_usd": 0.16,
-          "edit_ssim_verified": 0.919,
-          "verified_date": "2026-10-09"
+          "price": {
+            "kind": "per_image",
+            "tiers": [
+              {
+                "criteria": {},
+                "usd": 0.16
+              }
+            ],
+            "verified_at": "2026-10-09（待按控制台校准）",
+            "source": "fal 目录/历史采集"
+          }
         },
         "replicate": {
-          "slug": "openai/gpt-image-2.5-flare",
-          "edit_via": "input_images",
-          "param_style": "replicate-openai",
-          "params": {
-            "aspect_ratios": [
-              "1:1",
-              "3:2",
-              "2:3",
-              "4:3",
-              "3:4",
-              "16:9",
-              "9:16",
-              "auto"
-            ],
-            "quality": [
-              "auto",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
-            "default_quality": null,
-            "background": [
-              "auto",
-              "transparent",
-              "opaque"
-            ],
-            "output_format": [
-              "png",
-              "jpeg",
-              "webp"
-            ]
+          "priority": 2,
+          "ops": {
+            "t2i": {
+              "slug": "openai/gpt-image-2.5-flare",
+              "version": "bfe5f11ec7a9a0fb942832d486c853276bee3a67cee89b26238a70dac8cb7396",
+              "official": true,
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                }
+              },
+              "params": {
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max",
+                    "auto"
+                  ],
+                  "default": "auto",
+                  "desc": "The quality of the generated image. Higher quality takes longer and costs more."
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "transparent",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Set whether the background is transparent or opaque or choose automatically"
+                },
+                "moderation": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low"
+                  ],
+                  "default": "auto",
+                  "desc": "Content moderation level"
+                },
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "1:1",
+                    "3:2",
+                    "2:3",
+                    "4:3",
+                    "3:4",
+                    "16:9",
+                    "9:16",
+                    "auto",
+                    "1024x1024",
+                    "1536x1024",
+                    "1024x1536",
+                    "1536x1152",
+                    "1152x1536",
+                    "2048x2048",
+                    "2048x1152",
+                    "1152x2048",
+                    "3840x2160",
+                    "2160x3840"
+                  ],
+                  "default": "1:1",
+                  "desc": "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "png",
+                    "jpeg",
+                    "webp"
+                  ],
+                  "default": "webp",
+                  "desc": "Output format"
+                },
+                "openai_api_key": {
+                  "type": "string",
+                  "desc": "Your OpenAI API key (optional - uses proxy if not provided)"
+                },
+                "number_of_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate (1-10)"
+                },
+                "output_compression": {
+                  "type": "integer",
+                  "default": 90,
+                  "desc": "Compression level (0-100%)"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "replicate-model-page",
+                "required": [
+                  "prompt"
+                ]
+              }
+            },
+            "edit": {
+              "slug": "openai/gpt-image-2.5-flare",
+              "version": "bfe5f11ec7a9a0fb942832d486c853276bee3a67cee89b26238a70dac8cb7396",
+              "official": true,
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                },
+                "images": {
+                  "field": "input_images",
+                  "list": true
+                }
+              },
+              "params": {
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max",
+                    "auto"
+                  ],
+                  "default": "auto",
+                  "desc": "The quality of the generated image. Higher quality takes longer and costs more."
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "transparent",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Set whether the background is transparent or opaque or choose automatically"
+                },
+                "moderation": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low"
+                  ],
+                  "default": "auto",
+                  "desc": "Content moderation level"
+                },
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "1:1",
+                    "3:2",
+                    "2:3",
+                    "4:3",
+                    "3:4",
+                    "16:9",
+                    "9:16",
+                    "auto",
+                    "1024x1024",
+                    "1536x1024",
+                    "1024x1536",
+                    "1536x1152",
+                    "1152x1536",
+                    "2048x2048",
+                    "2048x1152",
+                    "1152x2048",
+                    "3840x2160",
+                    "2160x3840"
+                  ],
+                  "default": "1:1",
+                  "desc": "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "png",
+                    "jpeg",
+                    "webp"
+                  ],
+                  "default": "webp",
+                  "desc": "Output format"
+                },
+                "openai_api_key": {
+                  "type": "string",
+                  "desc": "Your OpenAI API key (optional - uses proxy if not provided)"
+                },
+                "number_of_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate (1-10)"
+                },
+                "output_compression": {
+                  "type": "integer",
+                  "default": 90,
+                  "desc": "Compression level (0-100%)"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "replicate-model-page",
+                "required": [
+                  "prompt"
+                ]
+              }
+            }
           },
-          "price_usd": null,
-          "price_note": "Replicate 按 GPU 运行时长计费（不公开按张价）。参考基准（官方 API 直连价）：nb21 ≈$0.034-0.04/1K；OpenAI 系 quality=high ≈$0.05-0.16/张按档。精确到账请查 replicate.com 账单页。",
-          "edit_ssim_verified": 0.169,
-          "verified_date": "2026-10-09"
+          "price": {
+            "kind": "per_image",
+            "tiers": [
+              {
+                "criteria": {
+                  "quality": "auto"
+                },
+                "usd": 0.25
+              },
+              {
+                "criteria": {
+                  "quality": "low"
+                },
+                "usd": 0.012
+              },
+              {
+                "criteria": {
+                  "quality": "medium"
+                },
+                "usd": 0.047
+              },
+              {
+                "criteria": {
+                  "quality": "high"
+                },
+                "usd": 0.128
+              },
+              {
+                "criteria": {
+                  "quality": "xhigh"
+                },
+                "usd": 0.25
+              },
+              {
+                "criteria": {
+                  "quality": "max"
+                },
+                "usd": 0.5
+              }
+            ],
+            "note": "Replicate 按输出图计费（页面 billingConfig 采集）",
+            "verified_at": "2026-11-26（公开页 billingConfig）",
+            "source": "replicate model page embedded billingConfig"
+          },
+          "version": "bfe5f11ec7a9a0fb942832d486c853276bee3a67cee89b26238a70dac8cb7396",
+          "official": true
         }
       },
-      "best_edit_channel": "fal"
+      "pick": {
+        "default": "fal",
+        "edit": "fal"
+      }
     },
     "sunburst": {
       "vendor": "OpenAI",
       "model": "GPT Image 2.5 Sunburst",
       "best_for": "2.5 quality tier",
       "identity_anchors": "not yet run on either channel",
-      "availability": {
+      "edit_ssim_verified": 0.969,
+      "best_edit_channel": "fal",
+      "channels": {
         "fal": {
-          "endpoint": "openai/gpt-image-2.5/sunburst/text-to-image",
-          "edit_endpoint": "openai/gpt-image-2.5/sunburst/edit",
-          "param_style": "fal-openai25",
-          "params": {
-            "image_sizes": [
-              "square_hd",
-              "square",
-              "portrait_4_3",
-              "portrait_16_9",
-              "landscape_4_3",
-              "landscape_16_9",
-              "auto"
-            ],
-            "quality": [
-              "auto",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
-            "default_quality": "max",
-            "background": [
-              "auto",
-              "transparent",
-              "opaque"
-            ],
-            "output_format": [
-              "jpeg",
-              "png",
-              "webp"
-            ],
-            "output_compression": true
+          "priority": 1,
+          "ops": {
+            "t2i": {
+              "path": "openai/gpt-image-2.5/sunburst/text-to-image",
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                }
+              },
+              "params": {
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ],
+                  "default": "high",
+                  "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage"
+                },
+                "sync_mode": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+                },
+                "enable_safety_checker": {
+                  "type": "boolean",
+                  "default": true,
+                  "desc": "Authorized callers may set false to request relaxed screening."
+                },
+                "image_size": {
+                  "default": "landscape_4_3",
+                  "desc": "The size of the generated image. Supports preset names, explicit {width, height}, or 'auto"
+                },
+                "num_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate"
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "transparent",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Background for the generated image"
+                },
+                "output_compression": {
+                  "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpeg",
+                    "png",
+                    "webp"
+                  ],
+                  "default": "png",
+                  "desc": "Output format for the images"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "fal-openapi",
+                "path": "openai/gpt-image-2.5/sunburst/text-to-image",
+                "required": [
+                  "prompt"
+                ]
+              }
+            },
+            "edit": {
+              "path": "openai/gpt-image-2.5/sunburst/edit",
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                },
+                "images": {
+                  "field": "image_urls",
+                  "list": true
+                }
+              },
+              "params": {
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ],
+                  "default": "high",
+                  "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage"
+                },
+                "mask_url": {
+                  "desc": "The URL of the mask image to use for the generation. This indicates what part of the image"
+                },
+                "enable_safety_checker": {
+                  "type": "boolean",
+                  "default": true,
+                  "desc": "Authorized callers may set false to request relaxed screening."
+                },
+                "sync_mode": {
+                  "type": "boolean",
+                  "default": false,
+                  "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+                },
+                "image_size": {
+                  "default": "auto",
+                  "desc": "The size of the generated image. Use 'auto' to infer from input images."
+                },
+                "num_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate"
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "transparent",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Background for the generated image"
+                },
+                "output_compression": {
+                  "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "jpeg",
+                    "png",
+                    "webp"
+                  ],
+                  "default": "png",
+                  "desc": "Output format for the images"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "fal-openapi",
+                "path": "openai/gpt-image-2.5/sunburst/edit",
+                "required": [
+                  "prompt",
+                  "image_urls"
+                ]
+              }
+            }
           },
-          "price_usd": 0.16,
-          "edit_ssim_verified": 0.969,
-          "verified_date": "2026-10-09"
+          "price": {
+            "kind": "per_image",
+            "tiers": [
+              {
+                "criteria": {},
+                "usd": 0.16
+              }
+            ],
+            "verified_at": "2026-10-09（待按控制台校准）",
+            "source": "fal 目录/历史采集"
+          }
         },
         "replicate": {
-          "slug": "openai/gpt-image-2.5-sunburst",
-          "edit_via": "input_images",
-          "param_style": "replicate-openai",
-          "params": {
-            "aspect_ratios": [
-              "1:1",
-              "3:2",
-              "2:3",
-              "4:3",
-              "3:4",
-              "16:9",
-              "9:16",
-              "auto"
-            ],
-            "quality": [
-              "auto",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ],
-            "default_quality": null,
-            "background": [
-              "auto",
-              "transparent",
-              "opaque"
-            ],
-            "output_format": [
-              "png",
-              "jpeg",
-              "webp"
-            ]
+          "priority": 2,
+          "ops": {
+            "t2i": {
+              "slug": "openai/gpt-image-2.5-sunburst",
+              "version": "c7b768f703b5ade12bee51d70e34c98c215b7f713b2e770af1a843b68c64dd81",
+              "official": true,
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                }
+              },
+              "params": {
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max",
+                    "auto"
+                  ],
+                  "default": "auto",
+                  "desc": "The quality of the generated image. Higher quality takes longer and costs more."
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "transparent",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Set whether the background is transparent or opaque or choose automatically"
+                },
+                "moderation": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low"
+                  ],
+                  "default": "auto",
+                  "desc": "Content moderation level"
+                },
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "1:1",
+                    "3:2",
+                    "2:3",
+                    "4:3",
+                    "3:4",
+                    "16:9",
+                    "9:16",
+                    "auto",
+                    "1024x1024",
+                    "1536x1024",
+                    "1024x1536",
+                    "1536x1152",
+                    "1152x1536",
+                    "2048x2048",
+                    "2048x1152",
+                    "1152x2048",
+                    "3840x2160",
+                    "2160x3840"
+                  ],
+                  "default": "1:1",
+                  "desc": "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "png",
+                    "jpeg",
+                    "webp"
+                  ],
+                  "default": "webp",
+                  "desc": "Output format"
+                },
+                "openai_api_key": {
+                  "type": "string",
+                  "desc": "Your OpenAI API key (optional - uses proxy if not provided)"
+                },
+                "number_of_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate (1-10)"
+                },
+                "output_compression": {
+                  "type": "integer",
+                  "default": 90,
+                  "desc": "Compression level (0-100%)"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "replicate-model-page",
+                "required": [
+                  "prompt"
+                ]
+              }
+            },
+            "edit": {
+              "slug": "openai/gpt-image-2.5-sunburst",
+              "version": "c7b768f703b5ade12bee51d70e34c98c215b7f713b2e770af1a843b68c64dd81",
+              "official": true,
+              "inputs": {
+                "prompt": {
+                  "field": "prompt"
+                },
+                "images": {
+                  "field": "input_images",
+                  "list": true
+                }
+              },
+              "params": {
+                "quality": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max",
+                    "auto"
+                  ],
+                  "default": "auto",
+                  "desc": "The quality of the generated image. Higher quality takes longer and costs more."
+                },
+                "background": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "transparent",
+                    "opaque"
+                  ],
+                  "default": "auto",
+                  "desc": "Set whether the background is transparent or opaque or choose automatically"
+                },
+                "moderation": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "low"
+                  ],
+                  "default": "auto",
+                  "desc": "Content moderation level"
+                },
+                "aspect_ratio": {
+                  "type": "string",
+                  "enum": [
+                    "1:1",
+                    "3:2",
+                    "2:3",
+                    "4:3",
+                    "3:4",
+                    "16:9",
+                    "9:16",
+                    "auto",
+                    "1024x1024",
+                    "1536x1024",
+                    "1024x1536",
+                    "1536x1152",
+                    "1152x1536",
+                    "2048x2048",
+                    "2048x1152",
+                    "1152x2048",
+                    "3840x2160",
+                    "2160x3840"
+                  ],
+                  "default": "1:1",
+                  "desc": "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results."
+                },
+                "output_format": {
+                  "type": "string",
+                  "enum": [
+                    "png",
+                    "jpeg",
+                    "webp"
+                  ],
+                  "default": "webp",
+                  "desc": "Output format"
+                },
+                "openai_api_key": {
+                  "type": "string",
+                  "desc": "Your OpenAI API key (optional - uses proxy if not provided)"
+                },
+                "number_of_images": {
+                  "type": "integer",
+                  "default": 1,
+                  "desc": "Number of images to generate (1-10)"
+                },
+                "output_compression": {
+                  "type": "integer",
+                  "default": 90,
+                  "desc": "Compression level (0-100%)"
+                }
+              },
+              "schema": {
+                "status": "archived",
+                "source": "replicate-model-page",
+                "required": [
+                  "prompt"
+                ]
+              }
+            }
           },
-          "price_usd": null,
-          "price_note": "Replicate 按 GPU 运行时长计费（不公开按张价）。参考基准（官方 API 直连价）：nb21 ≈$0.034-0.04/1K；OpenAI 系 quality=high ≈$0.05-0.16/张按档。精确到账请查 replicate.com 账单页。",
-          "edit_ssim_verified": 0.183,
-          "verified_date": "2026-10-09"
+          "price": {
+            "kind": "per_image",
+            "tiers": [
+              {
+                "criteria": {
+                  "quality": "auto"
+                },
+                "usd": 0.25
+              },
+              {
+                "criteria": {
+                  "quality": "low"
+                },
+                "usd": 0.012
+              },
+              {
+                "criteria": {
+                  "quality": "medium"
+                },
+                "usd": 0.047
+              },
+              {
+                "criteria": {
+                  "quality": "high"
+                },
+                "usd": 0.128
+              },
+              {
+                "criteria": {
+                  "quality": "xhigh"
+                },
+                "usd": 0.25
+              },
+              {
+                "criteria": {
+                  "quality": "max"
+                },
+                "usd": 0.5
+              }
+            ],
+            "note": "Replicate 按输出图计费（页面 billingConfig 采集）",
+            "verified_at": "2026-11-26（公开页 billingConfig）",
+            "source": "replicate model page embedded billingConfig"
+          },
+          "version": "c7b768f703b5ade12bee51d70e34c98c215b7f713b2e770af1a843b68c64dd81",
+          "official": true
         }
       },
-      "best_edit_channel": "fal"
+      "pick": {
+        "default": "fal",
+        "edit": "fal"
+      }
     }
   }
 }

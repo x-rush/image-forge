@@ -29,7 +29,13 @@
 | 文生图 + **高质感终稿**（写实氛围图） | `flare`（quality=high） | fal | 2.5 系质感通透；max 档更贵按需 |
 | 以上皆不命中（一般插画/素材） | `grok2` | fal | 默认主力：快+省+质量够 |
 
-**通道补充规则**：
+**通道规则（v2）**：默认 fal（`--provider` 不传即按 `pick` 走 fal）；Replicate 为一等通道，可显式切换或提交阶段失败自动切换。
+- 写实精修/编辑 → **必须 fal**（edit SSIM 0.975 vs 0.174）
+- 草稿/批量/便宜 → 可 `--provider replicate`（同模型省 50–92%，见 `channels.md`）
+- 需要 Google 图/网搜索、moderation、显式像素尺寸、number_of_images → Replicate
+- 需要 mask 局部重绘、system_prompt/thinking_level、PDF/音频多模态、seed、num_images → fal
+
+**老的通道补充规则**：
 - 默认 fal（编辑保真已实测）。用户点名 Replicate、或 fal 余额不足、或需要跨平台比价时切 Replicate。
 - Replicate 通道做**编辑**仅限"重新构想"类（允许场景重绘）；写实精修类编辑在 Replicate 通道直接拒绝并说明原因（教训 C1）。
 - nb21 需要可复现时（`--seed`），仅 fal 通道支持。

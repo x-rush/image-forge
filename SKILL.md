@@ -1,77 +1,91 @@
 ---
 name: image-forge
-description: Multi-provider AI image generation and editing engine (fal.ai + Replicate) — text-to-image, instruction-based editing, background cutout, spend budgeting. Use whenever the user asks to generate, create, draw, or edit an image, or mentions 生图, 画图, 出图, 做图, 配图, 封面, 插画, 头像, 表情包, 概念图, 精修照片, photo retouching — even without saying "generate". Requires FAL_KEY (fal.ai) or REPLICATE_API_TOKEN (Replicate) in the environment; zero dependencies beyond Node >= 18. Routes across Google Nano Banana, xAI Grok, OpenAI GPT-Image, and FLUX models via a JSON model registry — adding a model needs no code changes.
+description: 多通道 AI 生图/编辑引擎（fal 默认 + Replicate 一等通道）——文生图、指令式编辑、背景抠图、花费预算。当用户要求生成/创建/画/修图，或提到 生图、画图、出图、做图、配图、封面、插画、头像、表情包、概念图、精修照片、photo retouching 时使用——即使没说"生成"。需要 FAL_KEY 或 REPLICATE_API_TOKEN；零依赖，Node ≥ 18。
 ---
 
-# image-forge — Multi-Provider Image Generation Engine
+# image-forge — 多通道生图 / 编辑引擎
 
-Generate and edit images through pluggable providers (fal.ai, Replicate) using a
-zero-dependency Node CLI. Model routing, per-endpoint parameters, and pricing live in
-one JSON registry — **adding a model or provider is configuration, not code**.
+通过两条通道生成与编辑图片：**fal.ai（默认优先）** 与 **Replicate（一等通道，同标准接入）**。
+模型路由、端点、参数规格、价格全部在 `models.json`（registry v2）里——**加模型/加参数是改 JSON，不改代码**。
 
-**Key setup**: set the provider's auth env var (`FAL_KEY` for fal, `REPLICATE_API_TOKEN`
-for Replicate — see `providers/replicate.mjs` header for a token-file alternative).
-**Never write keys to any file, commit, document, or log.**
+## 安装与鉴权
 
-Single entry point: host projects should create thin wrappers that forward arguments to
-this skill's `scripts/` — never copy the implementation.
+```bash
+git clone https://github.com/x-rush/image-forge ~/.agents/skills/image-forge
+export FAL_KEY="..."                 # https://fal.ai/dashboard/keys
+export REPLICATE_API_TOKEN="r8_..." # https://replicate.com/account/api-tokens（可选，但推荐两条都配）
+# 或用文件：echo "r8_..." > ~/.agents/skills/image-forge/providers/token.txt（已 gitignore）
+```
 
-When triggered, the system provides a Base directory (referenced as `<skill>` below):
+密钥只放环境变量/被忽略的 token 文件，**永不写进任何文件、提交、文档或日志**。
 
-- `<skill>/scripts/gen-image.mjs` — T2I / editing CLI (reads `models.json`, dispatches to providers)
-- `<skill>/scripts/cutout.mjs` — solid-background → transparent PNG (JPEG/WebP input needs ffmpeg)
-- `<skill>/scripts/budget.mjs` — spend report + monthly budget control
-- `<skill>/providers/` — channel implementations (fal = sync REST; replicate = async predictions)
-- `<skill>/models.json` — model registry: aliases, endpoints, parameter enums, prices
+## 入口
 
-## Quick Start
+- `<skill>/scripts/gen-image.mjs` — 生图/编辑 CLI（fal + Replicate，注册表驱动）
+- `<skill>/scripts/cutout.mjs` — 纯色背景 → 透明 PNG（JPEG/WebP 需 ffmpeg）
+- `<skill>/scripts/budget.mjs` — 账本报表 + 月预算 + fal 余额查询
+- `<skill>/scripts/harvest-replicate.mjs` — Replicate schema/价格采集与漂移检查（**免 token**）
+- `<skill>/scripts/gen-params-doc.mjs` — 由注册表生成 `reference/params.md`
+- `<skill>/scripts/verify.mjs` — 离线校验（registry↔schema、全操作 dry-run、文档卫生）
+- `<skill>/models.json` — registry v2：模型 × 通道 × 操作 × 参数规格 × 价格
+- `<skill>/reference/` — `channels.md`（双通道选型）、`params.md`（参数总表）、`prompting.md`、`lessons.md`、`decision-tree.md`
+
+## 快速开始
 
 ```bash
 GEN=<skill>/scripts/gen-image.mjs
 
-# Text-to-image (default provider: fal)
-node $GEN --model grok2 --prompt "prompt" --size 1024x1024 --out out.png
+# 0) 先看目录（机器可读：模型×通道×操作×参数×价格）
+node $GEN --list
 
-# Editing (auto-routes to the family's /edit endpoint; minimal request body)
-node $GEN --model nb21 --prompt "retouch instructions" --image in.png --out out.png
+# 1) 文生图（默认 fal）
+node $GEN --model grok2 --prompt "窗台上的橘猫，午后逆光，35mm 纪实" --size 1024x1024 --out cat.png
 
-# Replicate (after configuring REPLICATE_API_TOKEN — see providers/replicate.mjs)
-node $GEN --model flux-schnell --prompt "a red apple" --out apple.png
+# 2) 编辑/精修（有 --image 自动走 edit 操作；默认只发 prompt+图）
+node $GEN --model nb21 --prompt "精修人像：去杂物、均匀肤色，保持身份与构图" --image in.jpg --out out.png
 
-# Cutout / spend / budget
-node <skill>/scripts/cutout.mjs --in x.png --out y.png --preview 8bc34a
-node $GEN --report && node <skill>/scripts/budget.mjs --check
+# 3) 换通道（便宜/独有能力；不传则按 fal 优先）
+node $GEN --model nb21 --provider replicate --prompt "草稿：赛博朋克街景" --resolution 1K --out draft.png
+
+# 4) 传任意端点参数（键名用 --list 查，值须在枚举内）
+node $GEN --model flare --prompt "..." --quality max --param moderation=low --out final.png
+
+# 5) 预检：组装+校验+估价，不提交、不需要 key
+node $GEN --model gpt2 --prompt "带标题的海报" --size 1536x1024 --dry-run
+
+# 6) 抠图 / 预算 / 账单
+node <skill>/scripts/cutout.mjs --in w.png --out t.png --preview 8bc34a
+node <skill>/scripts/gen-image.mjs --report && node <skill>/scripts/budget.mjs --check
 ```
 
-Every successful generation appends to `scripts/gen-log.jsonl` (global ledger).
+## 工作流（每次生成照此执行）
 
-## Workflow
+1. **预算**：会话首次前 `budget.mjs --check`；CLI 也会在提交前做本地月预算硬拦（`[BLOCKED:BUDGET]` exit 2）。
+2. **确认意图**（用户已说清则跳过）：风格 / 期望内容（要什么+不要什么）/ 数量与用途。
+3. **选模型与通道**：按 `reference/decision-tree.md` 选模型；按 `reference/channels.md` 选通道——
+   **写实精修→fal；草稿/批量/便宜→replicate；需要 Replicate 独有能力（Google 图搜、moderation、显式像素尺寸）→replicate；需要 fal 独有（mask 局部重绘、system_prompt、多模态 pdf/audio/video）→fal。**
+4. **选参数**：`reference/params.md` 或 `--list`。参数名就是通道字段名；`required` 且无默认的必须传。
+5. **`--dry-run` 预检**（强烈建议）：确认端点、请求体、估价；校验不过会指出"参数不在表里/枚举不符/缺必填"。
+6. **生成一次 → 用 Read 内嵌查看 → 对照需求验收**；失败先查 `reference/lessons.md`，改 prompt 重试（重试前告知用户成本）。
+7. **编辑验收**：`ffmpeg -i in.png -i out.png -lavfi ssim -f null - 2>&1 | grep -i "All"`，>0.9 视为原地编辑；大面积换景按区域复核（SSIM 会失真）。
 
-1. **Budget check**: `budget.mjs --check` before the first generation of a session; report the balance.
-2. **Confirm intent** (skip if user already stated all three): ① style ② expected content — include AND exclude ③ count and purpose.
-3. **Model selection**: decision tree in `reference/quality-and-budget.md` (photo retouch → nb21; fast/cheap → grok2; heavy text → gpt2; transparent bg → white-bg + cutout).
-4. **Prompt assembly**: follow `reference/prompting.md` — five-layer T2I structure, edit-instruction patterns (identity-retention phrasing), per-model preferences. Explicit subject block + style block + composition. Hard verbs for removals ("delete/remove all", never "simplify"), every removal paired with a completion plan, positive phrasing only.
-5. **Generate once → visually inspect with Read before delivering.** Retries only after user review; each retry is one prompt → one image → one review.
+## 关键规则
 
-## Critical Rules
+- **编辑只走 `edit` 操作**（有 `--image` 自动路由，各通道字段名由注册表映射）——老"统一端点"会静默忽略输入图。
+- **编辑默认最小请求体**（prompt + 输入图）；确需其它参数（如 `--param quality=high`）才显式传。
+- 提示词：正向表述，禁止否定式；删除类用硬动词并配补全方案；面部瑕疵逐项枚举。详见 `prompting.md`。
+- 画幅看 EXIF 方向（脚本已处理 iPhone orientation）。
+- 通道失败：默认只在**提交阶段**（401/403/404/429/5xx/缺 key）自动切另一通道；**拿到任务 id 后不切**，用 `--resume` 防双扣。
+- Replicate 输出 1 小时后失效：CLI 会立即下载并重试 3 次。
 
-Read `reference/lessons.md` before assembling prompts — every entry was paid for in real spend. Non-negotiables:
+## 注册表与扩展
 
-- Editing hits the family's `/edit` endpoint only (auto-routed); verify in-place quality with ffmpeg SSIM (>0.9 for in-place edits; large scene replacements judge per-region instead).
-- Enumerate facial flaws explicitly (nasolabial folds / acne / dark circles / redness / stray hairs / oil shine) — "small flaws" gets ignored.
-- No negations in prompts; state the positive. Garment descriptions, never ethnicity names.
-- Aspect ratio respects EXIF orientation (script handles it).
+- **加模型**：从 fal 目录 / Replicate 公开页取 schema → 在 `models.json` 的 `channels.<ch>.ops` 加条目（path/slug + inputs + params 规格 + price）→ `--dry-run` 校验 → smoke 一次 → 记 `verified` 日期。
+- **加参数**：只需在对应 `params` 加一行（CLI 的 `--param`、校验、`params.md` 自动接管）。
+- **Replicate 数据**：`node scripts/harvest-replicate.mjs` 重新采集；`--check` 用于漂移监控（版本/参数/价格变了就报警）。
 
-## Registry & Extending
+## 边界
 
-`models.json` holds all models with provider, endpoints, parameter enums, and official
-prices. To add a model: query the catalog → 422-probe the endpoint schema → add a JSON
-entry → run one T2I + one edit smoke test. Full guide: `reference/endpoints.md`.
-To add a provider: copy `providers/_interface.mjs` contract, implement `generate()`,
-register the `auth_env` in `models.json`.
-
-## Boundaries
-
-- Content-production tool only — do not wire keys or provider calls into shipped product code.
-- Prefer SVG for small UI icons; generative images for illustration-grade graphics.
-- Free knobs first (prompt, local params); bigger models last.
+- 内容生产工具，别把密钥/调用写进交付产品代码。
+- 小图标优先 SVG；生成式图用于插画级素材。
+- 免费旋钮（prompt、本地参数）先用，再上大模型/高档位。

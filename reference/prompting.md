@@ -46,7 +46,7 @@
 
 ### gpt2（文字渲染 + 透明底）
 - 画面内文字：**引号内写原文**——"便利店招牌上写着'24小时营业'，灯箱发光"
-- 文字要少而大（一句以内最稳）；透明底 `--background transparent --format png`
+- 文字要少而大（一句以内最稳）；透明底：**gpt2 不支持透明**（fal 会静默忽略、Replicate 枚举无 transparent）；用 `flare`/`sunburst` 的 `--background transparent --format png`，或白底生成 + `cutout.mjs`
 
 ### flare / sunburst（2.5 精修档）
 - 默认 quality=max，prompt 同 grok2 五层即可

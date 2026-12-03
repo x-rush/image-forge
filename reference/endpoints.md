@@ -1,42 +1,42 @@
-# 各端点入参全表（2026-10-07 全端点 422 枚举探测实测；2026-10-10 fal 通道统一异步队列化）
+# 端点与参数（v2 口径）
 
-> 本文件由 SKILL.md 按需引用。CLI 旗标对应：`--size`（WxH 或 openai 枚举）/`--aspect`/`--resolution`/`--quality`/`--format`/`--background`/`--compression`/`--seed`/`--n`。
+> **不要在本文件维护参数表**——参数规格的唯一事实源是 `models.json` 的 `channels.<ch>.ops.<op>.params`；
+> 参数总表由 `node scripts/gen-params-doc.mjs` 生成到 `reference/params.md`；机器可读目录用 `gen-image.mjs --list`。
 
-## fal.ai 通道异步队列化 [live 2026-10-10]
+## 结构
 
-- 提交：`POST queue.fal.run/<endpoint>`（原同步 fal.run 长连接退役）→ 立即回 `request_id/status_url/response_url` → 5s 轮询 status_url → COMPLETED 后 GET response_url
-- **为什么改**：同步长连接在代理环境易被掐断且中断后无任务 id 不可恢复；队列提交即得 id，中断 `gen-image --resume <request_id>` 零成本重取（已实测，resume 记账 $0）
-- 队列对图片模型同样有效（[live] flux-schnell/grok2 探测；校验在 worker 层，422 不扣费）
-- 队列命名空间 = 端点前两段（owner/model），resume 据此构造 URL
-- Replicate 图像通道本就是异步（Prefer:wait + 轮询）：已补 prediction id 回显 + resume() 入口
-- 鉴权与 422 探测工艺不变
+```
+models.<alias>.channels.<fal|replicate>.ops.<t2i|edit> = {
+  path / slug           # fal 端点路径 或 Replicate 模型 slug
+  official / version    # Replicate：是否官方模型、采集时版本（用于漂移检测）
+  inputs                # { prompt: {field}, images: {field, list} } —— CLI 输入到通道字段的映射
+  params                # 参数规格：type / enum / default / required / desc
+  schema                # 校验来源：fal-openapi / replicate-model-page / registry-fallback
+}
+models.<alias>.channels.<ch>.price = { kind, tiers:[{criteria,usd}], multipliers }
+```
 
-| 参数 | grok2 (xAI) | nb21 (Google) | gpt2 (OpenAI) | flare/sunburst (OpenAI 2.5) |
-| --- | --- | --- | --- | --- |
-| `prompt` | ✅必填 | ✅必填 | ✅必填 | ✅必填 |
-| `image_urls`（编辑） | ✅ list | ✅ list | ✅ list | ✅ list |
-| `aspect_ratio` | ✅ 2:1/20:9/19.5:9/16:9/4:3/3:2/1:1/2:3/3:4/9:16/9:19.5/9:20（edit 另有 auto） | ✅ auto/21:9/16:9/3:2/4:3/5:4/1:1/4:5/3:4/2:3/9:16/4:1/1:4 | ❌ | ❌ |
-| `resolution` | ✅ 1k/2k | ✅ 1K/2K/4K | ❌ | ❌ |
-| `image_size` | ❌（v2.0 已弃，传了被忽略） | ❌ | ✅ 枚举 square_hd/square/portrait_4_3/portrait_16_9/landscape_4_3/landscape_16_9/auto 或 {width,height} | ✅ 同左 |
-| `quality` | ✅ low/medium | ❌ | ✅ auto/low/medium/high | ✅ auto/low/medium/high/xhigh/max |
-| `num_images` | ✅ | ✅ | ✅ | ✅ |
-| `seed` | ❌ | ✅ | ❌ | ❌ |
-| `background` | ❌ | ❌ | ❌（实测 422 不支持 transparent） | ✅ auto/transparent/opaque |
-| `output_format` | ✅ jpeg/png/webp | ✅ | ✅ | ✅ |
-| `output_compression` | ❌ | ❌ | ❌ | ✅ int |
+## 采集来源
 
-## 新模型接入流程（15 分钟）
+| 通道 | 来源 | 是否需要 token |
+|---|---|---|
+| fal | `reference/fal-endpoint-schemas.json`（OpenAPI `openapi.json?endpoint_id=` 存档） | 采集需要 `FAL_KEY`；校验不需要 |
+| Replicate | `reference/replicate-schemas.json`（公开模型页内嵌 `dereferenced_openapi_schema` + `billingConfig`） | **不需要** |
 
-1. 查目录：`curl -s "https://fal.ai/api/models?keywords=<模型名>"` —— 看 id、category、modelLab（厂商）、pricingInfoOverride（官方价）
-2. 探端点：对 `{t2i-id}` 和 `{t2i-id}/edit` 各发一次空/非法 body 的 POST（422 回显=在线+拿到必填字段与枚举），免费不扣费
-3. 注册：SKILL.md 模型矩阵加一行 + gen-image.mjs `MODEL_IDS` 加别名 + `EDIT_MAP` 加编辑路由（若该族有 /edit）
-4. 校准：`estUsd` 的 BASE 表加官方单价
-5. 实测：文生图 1 张 + 编辑 1 张（ffmpeg SSIM 验证是否原地），记录实测列
+## 已知缺口（需有 FAL_KEY 时补齐）
 
-## 探测方法论（可复用）
+- `google/nano-banana-2.1` 的 t2i 端点：存档记录是 HTTP 404（路径可能已迁移）；
+- `openai/gpt-image-2` 的 t2i 端点：存档记录是 HTTP 404（存档里出现过 `openai/gpt-image-2/generate`）。
+- 这两处当前用旧 registry 参数回退（`schema.status = missing`），可用但未逐键校验；harvest 后应替换。
 
-对端点 POST 一条含**保证非法的锚字段**（如 `quality:"bogus"`）+ 全部候选字段的 body——FastAPI 的 422 会一次回显所有字段的类型错误与合法枚举，免费拿到完整参数表，且不会真执行。fal 控制台会留下零星 Failed 记录，无害。
+## 新模型接入（15 分钟）
 
-## 定价校准
+1. **取 schema**：fal 用目录页/`openapi.json?endpoint_id=`；Replicate 直接 `node scripts/harvest-replicate.mjs --slug owner/name --out /tmp/x.json`。
+2. **写 registry**：在 `models.json` 加 `channels.<ch>.ops` 条目（path/slug、inputs、params 抄 schema、price 抄价格页）。
+3. **校验**：`node scripts/gen-image.mjs --model NEW --prompt x --dry-run`（真实参数下 exit 0 即合法）。
+4. **冒烟**：文生图 1 张 + 编辑 1 张（编辑用 `--image` 自动路由；ffmpeg SSIM 判断是否原地）。
+5. **回填**：`verified` 日期、`edit_ssim_verified`、价格档；`node scripts/gen-params-doc.mjs` 刷新文档。
 
-fal 定价页和目录 `pricing` 字段常为空——**看目录接口的 `pricingInfoOverride` 字段**（文本描述，含单价/倍率规则）。估价会过期，定期对控制台 Billing 校准。
+## 422 探测法（fal）
+
+对端点 POST 一条含**保证非法值**的 body（如 `quality:"bogus"`）+ 候选字段：FastAPI 会一次性回显全部字段的类型错误与枚举，免费拿到参数表。注意 fal 视频/图像队列"提交不校验 body"，探测必须用非法值，且探测完立即 cancel。
