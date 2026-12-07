@@ -1,203 +1,27 @@
 {
- "grok2-t2i": {
-  "path": "xai/grok-imagine-image/v2.0/text-to-image",
-  "inputSchema": "GrokImagineImageV20TextToImageInput",
-  "required": [
-   "prompt"
-  ],
-  "properties": {
-   "output_format": {
-    "type": "string",
-    "enum": [
-     "jpeg",
-     "png",
-     "webp"
-    ],
-    "default": "jpeg",
-    "desc": "The format of the generated image."
-   },
-   "num_images": {
-    "type": "integer",
-    "default": 1,
-    "desc": "Number of images to generate."
-   },
-   "prompt": {
-    "type": "string",
-    "req": true,
-    "desc": "Text description of the desired image."
-   },
-   "sync_mode": {
-    "type": "boolean",
-    "default": false,
-    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
-   },
-   "quality": {
-    "type": "string",
-    "enum": [
-     "low",
-     "medium"
-    ],
-    "default": "medium",
-    "desc": "Quality level of the generated image."
-   },
-   "enable_safety_checker": {
-    "type": "boolean",
-    "default": true,
-    "desc": "Authorized callers may set false to request relaxed screening."
-   },
-   "aspect_ratio": {
-    "type": "string",
-    "enum": [
-     "2:1",
-     "20:9",
-     "19.5:9",
-     "16:9",
-     "4:3",
-     "3:2",
-     "1:1",
-     "2:3",
-     "3:4",
-     "9:16",
-     "9:19.5",
-     "9:20",
-     "1:2"
-    ],
-    "default": "1:1",
-    "desc": "Aspect ratio of the generated image."
-   },
-   "resolution": {
-    "type": "string",
-    "enum": [
-     "1k",
-     "2k"
-    ],
-    "default": "1k",
-    "desc": "Resolution of the generated image. `1k` for standard resolution, `2k` for high resolution."
-   }
-  }
- },
- "grok2-edit": {
-  "path": "xai/grok-imagine-image/v2.0/edit",
-  "inputSchema": "GrokImagineImageV20EditInput",
-  "required": [
-   "prompt"
-  ],
-  "properties": {
-   "image_urls": {
-    "type": "array",
-    "desc": "List of URLs of the images to edit. A maximum of 5 images are supported."
-   },
-   "output_format": {
-    "type": "string",
-    "enum": [
-     "jpeg",
-     "png",
-     "webp"
-    ],
-    "default": "jpeg",
-    "desc": "The format of the generated image."
-   },
-   "num_images": {
-    "type": "integer",
-    "default": 1,
-    "desc": "Number of images to generate."
-   },
-   "prompt": {
-    "type": "string",
-    "req": true,
-    "desc": "Text description of the desired image."
-   },
-   "sync_mode": {
-    "type": "boolean",
-    "default": false,
-    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
-   },
-   "quality": {
-    "type": "string",
-    "enum": [
-     "low",
-     "medium"
-    ],
-    "default": "medium",
-    "desc": "Quality level of the edited image."
-   },
-   "enable_safety_checker": {
-    "type": "boolean",
-    "default": true,
-    "desc": "Authorized callers may set false to request relaxed screening."
-   },
-   "resolution": {
-    "type": "string",
-    "enum": [
-     "1k",
-     "2k"
-    ],
-    "default": "1k",
-    "desc": "Resolution of the generated image. `1k` for standard resolution, `2k` for high resolution."
-   },
-   "aspect_ratio": {
-    "type": "string",
-    "enum": [
-     "auto",
-     "2:1",
-     "20:9",
-     "19.5:9",
-     "16:9",
-     "4:3",
-     "3:2",
-     "1:1",
-     "2:3",
-     "3:4",
-     "9:16",
-     "9:19.5",
-     "9:20",
-     "1:2"
-    ],
-    "default": "auto",
-    "desc": "Aspect ratio of the edited image. When set to `auto` (the default), the output preserves t"
-   }
-  }
- },
  "nb21-t2i": {
-  "path": "fal-ai/nano-banana-2/text-to-image",
-  "error": "HTTP 404"
- },
- "nb21-edit": {
-  "path": "fal-ai/nano-banana-2/edit",
-  "inputSchema": "NanoBanana2EditInput",
+  "path": "google/nano-banana-2.1",
+  "alias": "nb21",
+  "op": "t2i",
+  "inputSchema": "NanoBanana21TextToImageInput",
   "required": [
    "prompt"
   ],
   "properties": {
-   "video_url": {
-    "desc": "Optional video to use as input context. Accepts an http(s)/data URL to a video file (downl"
-   },
-   "num_images": {
-    "type": "integer",
-    "default": 1,
-    "desc": "The number of images to generate."
-   },
-   "sync_mode": {
-    "type": "boolean",
-    "default": false,
-    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
-   },
-   "system_prompt": {
+   "resolution": {
     "type": "string",
-    "default": "",
-    "desc": "Optional system instruction that steers the model's persona and output style across the re"
+    "enum": [
+     "1K",
+     "2K",
+     "4K"
+    ],
+    "default": "1K",
+    "desc": "The resolution of the image to generate."
    },
-   "seed": {
-    "desc": "The seed for the random number generator."
-   },
-   "enable_web_search": {
-    "type": "boolean",
-    "default": false,
-    "desc": "Enable web search for the image generation task. This will allow the model to use the late"
-   },
-   "image_urls": {
-    "type": "array",
-    "desc": "The URLs of the images to use for image-to-image generation or image editing. Optional whe"
+   "thinking_level": {
+    "type": "anyOf",
+    "default": "medium",
+    "desc": "How much the model reasons before generating. Higher levels can improve complex compositions and use more thinking tokens."
    },
    "output_format": {
     "type": "string",
@@ -209,10 +33,43 @@
     "default": "png",
     "desc": "The format of the generated image."
    },
+   "system_prompt": {
+    "type": "string",
+    "default": "",
+    "desc": "Optional system instruction that steers the model's persona and output style across the request. Leave blank to omit; when provided, it is sent as the system instruction to Gemini (or as a system message on OpenAI-compatible providers)."
+   },
+   "enable_web_search": {
+    "type": "boolean",
+    "default": false,
+    "desc": "Enable web search for the image generation task. This will allow the model to use the latest information from the web to generate the image."
+   },
+   "limit_generations": {
+    "type": "boolean",
+    "default": true,
+    "desc": "Experimental parameter to limit the number of generations from each round of prompting to 1. Set to `True` to to disregard any instructions in the prompt regarding the number of images to generate and ignore any intermediate images generated by the model. This may affect generation quality."
+   },
    "prompt": {
     "type": "string",
-    "req": true,
-    "desc": "The prompt for image editing."
+    "desc": "The text prompt to generate an image from."
+   },
+   "aspect_ratio": {
+    "type": "anyOf",
+    "default": "auto",
+    "desc": "The aspect ratio of the generated image. Supports extreme ratios: 4:1, 1:4, 8:1, 1:8. Use \"auto\" to let the model decide based on the prompt."
+   },
+   "num_images": {
+    "type": "integer",
+    "default": 1,
+    "desc": "The number of images to generate."
+   },
+   "sync_mode": {
+    "type": "boolean",
+    "default": false,
+    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history."
+   },
+   "seed": {
+    "type": "anyOf",
+    "desc": "The seed for the random number generator."
    },
    "safety_tolerance": {
     "type": "string",
@@ -225,94 +82,79 @@
      "6"
     ],
     "default": "4",
-    "desc": "The safety tolerance level for content moderation. 1 is the most strict (blocks most conte"
-   },
+    "desc": "The safety tolerance level for content moderation. 1 is the most strict (blocks most content), 6 is the least strict."
+   }
+  },
+  "output_schema": "NanoBanana21TextToImageOutput",
+  "pricing_text": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output.\n Image tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost. See the description at the bottom of this page for more details on how much canonical image sizes cost.",
+  "model_id": "db2hg2kregj7ra44s9s0",
+  "reviewed_at": "2026-10-06T15:47:22.891Z",
+  "page_url": "https://fal.ai/models/google/nano-banana-2.1/api",
+  "harvested_at": "2026-12-07T07:37:18.922Z"
+ },
+ "nb21-edit": {
+  "path": "google/nano-banana-2.1/edit",
+  "alias": "nb21",
+  "op": "edit",
+  "inputSchema": "NanoBanana21ImageToImageInput",
+  "required": [
+   "prompt"
+  ],
+  "properties": {
    "pdf_url": {
-    "desc": "Optional PDF document to use as input context. Accepts an http(s)/data URL (downloaded and"
-   },
-   "limit_generations": {
-    "type": "boolean",
-    "default": true,
-    "desc": "Experimental parameter to limit the number of generations from each round of prompting to "
+    "type": "anyOf",
+    "desc": "Optional PDF document to use as input context. Accepts an http(s)/data URL (downloaded and sent inline, max 15MB)."
    },
    "thinking_level": {
-    "desc": "When set, enables model thinking with the given level ('minimal' or 'high') and includes t"
-   },
-   "aspect_ratio": {
-    "default": "auto",
-    "desc": "The aspect ratio of the generated image. Supports extreme ratios: 4:1, 1:4, 8:1, 1:8."
-   },
-   "audio_url": {
-    "desc": "Optional audio file to use as input context. Accepts an http(s)/data URL (downloaded and s"
+    "type": "anyOf",
+    "default": "medium",
+    "desc": "How much the model reasons before generating. Higher levels can improve complex compositions and use more thinking tokens."
    },
    "resolution": {
     "type": "string",
     "enum": [
-     "0.5K",
      "1K",
      "2K",
      "4K"
     ],
     "default": "1K",
     "desc": "The resolution of the image to generate."
-   }
-  }
- },
- "gpt2-t2i": {
-  "path": "openai/gpt-image-2/generate",
-  "error": "HTTP 404"
- },
- "flare-t2i": {
-  "path": "openai/gpt-image-2.5/flare/text-to-image",
-  "inputSchema": "GptImage25FlareTextToImageInput",
-  "required": [
-   "prompt"
-  ],
-  "properties": {
-   "quality": {
-    "type": "string",
-    "enum": [
-     "auto",
-     "low",
-     "medium",
-     "high",
-     "xhigh",
-     "max"
-    ],
-    "default": "high",
-    "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage"
    },
-   "sync_mode": {
+   "system_prompt": {
+    "type": "string",
+    "default": "",
+    "desc": "Optional system instruction that steers the model's persona and output style across the request. Leave blank to omit; when provided, it is sent as the system instruction to Gemini (or as a system message on OpenAI-compatible providers)."
+   },
+   "enable_web_search": {
     "type": "boolean",
     "default": false,
-    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+    "desc": "Enable web search for the image generation task. This will allow the model to use the latest information from the web to generate the image."
    },
-   "enable_safety_checker": {
-    "type": "boolean",
-    "default": true,
-    "desc": "Authorized callers may set false to request relaxed screening."
-   },
-   "image_size": {
-    "default": "landscape_4_3",
-    "desc": "The size of the generated image. Supports preset names, explicit {width, height}, or 'auto"
+   "safety_tolerance": {
+    "type": "string",
+    "enum": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6"
+    ],
+    "default": "4",
+    "desc": "The safety tolerance level for content moderation. 1 is the most strict (blocks most content), 6 is the least strict."
    },
    "num_images": {
     "type": "integer",
     "default": 1,
-    "desc": "Number of images to generate"
+    "desc": "The number of images to generate."
    },
-   "background": {
-    "type": "string",
-    "enum": [
-     "auto",
-     "transparent",
-     "opaque"
-    ],
-    "default": "auto",
-    "desc": "Background for the generated image"
+   "seed": {
+    "type": "anyOf",
+    "desc": "The seed for the random number generator."
    },
-   "output_compression": {
-    "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+   "video_url": {
+    "type": "anyOf",
+    "desc": "Optional video to use as input context. Accepts an http(s)/data URL to a video file (downloaded and sent inline, max 15MB) or a YouTube URL (passed through to the model without downloading)."
    },
    "output_format": {
     "type": "string",
@@ -322,99 +164,104 @@
      "webp"
     ],
     "default": "png",
-    "desc": "Output format for the images"
+    "desc": "The format of the generated image."
+   },
+   "limit_generations": {
+    "type": "boolean",
+    "default": true,
+    "desc": "Experimental parameter to limit the number of generations from each round of prompting to 1. Set to `True` to to disregard any instructions in the prompt regarding the number of images to generate and ignore any intermediate images generated by the model. This may affect generation quality."
    },
    "prompt": {
     "type": "string",
-    "req": true,
-    "desc": "The prompt for image generation"
-   }
-  }
- },
- "sunburst-t2i": {
-  "path": "openai/gpt-image-2.5/sunburst/text-to-image",
-  "inputSchema": "GptImage25SunburstTextToImageInput",
-  "required": [
-   "prompt"
-  ],
-  "properties": {
-   "quality": {
-    "type": "string",
-    "enum": [
-     "auto",
-     "low",
-     "medium",
-     "high",
-     "xhigh",
-     "max"
-    ],
-    "default": "high",
-    "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage"
+    "desc": "The prompt for image editing."
    },
    "sync_mode": {
     "type": "boolean",
     "default": false,
-    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history."
    },
-   "enable_safety_checker": {
-    "type": "boolean",
-    "default": true,
-    "desc": "Authorized callers may set false to request relaxed screening."
-   },
-   "image_size": {
-    "default": "landscape_4_3",
-    "desc": "The size of the generated image. Supports preset names, explicit {width, height}, or 'auto"
-   },
-   "num_images": {
-    "type": "integer",
-    "default": 1,
-    "desc": "Number of images to generate"
-   },
-   "background": {
-    "type": "string",
-    "enum": [
-     "auto",
-     "transparent",
-     "opaque"
-    ],
+   "aspect_ratio": {
+    "type": "anyOf",
     "default": "auto",
-    "desc": "Background for the generated image"
-   },
-   "output_compression": {
-    "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
-   },
-   "output_format": {
-    "type": "string",
-    "enum": [
-     "jpeg",
-     "png",
-     "webp"
-    ],
-    "default": "png",
-    "desc": "Output format for the images"
-   },
-   "prompt": {
-    "type": "string",
-    "req": true,
-    "desc": "The prompt for image generation"
-   }
-  }
- },
- "gpt2-edit": {
-  "path": "openai/gpt-image-2/edit",
-  "inputSchema": "GptImage2EditInput",
-  "required": [
-   "prompt",
-   "image_urls"
-  ],
-  "properties": {
-   "mask_url": {
-    "desc": "The URL of the mask image to use for the generation. This indicates what part of the image"
+    "desc": "The aspect ratio of the generated image. Supports extreme ratios: 4:1, 1:4, 8:1, 1:8."
    },
    "image_urls": {
     "type": "array",
-    "req": true,
-    "desc": "The URLs of the images to use as a reference for the generation. A maximum of 16 images ar"
+    "desc": "The URLs of the images to use for image-to-image generation or image editing. Optional when `video_url` or `pdf_url` is provided."
+   }
+  },
+  "output_schema": "NanoBanana21ImageToImageOutput",
+  "pricing_text": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output.\n Image tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost; by default we use **1K**. See the description at the bottom of this page for more details on how much canonical image sizes cost.",
+  "model_id": "db2hgp4regj7dl44uafg",
+  "reviewed_at": "2026-10-06T15:48:52.103Z",
+  "page_url": "https://fal.ai/models/google/nano-banana-2.1/edit/api",
+  "harvested_at": "2026-12-07T07:37:19.602Z"
+ },
+ "grok2-t2i": {
+  "path": "xai/grok-imagine-image/v2.0/text-to-image",
+  "alias": "grok2",
+  "op": "t2i",
+  "inputSchema": "XAIImageV2Input",
+  "required": [
+   "prompt"
+  ],
+  "properties": {
+   "prompt": {
+    "type": "string",
+    "desc": "Text description of the desired image."
+   },
+   "aspect_ratio": {
+    "type": "string",
+    "enum": [
+     "2:1",
+     "20:9",
+     "19.5:9",
+     "16:9",
+     "4:3",
+     "3:2",
+     "1:1",
+     "2:3",
+     "3:4",
+     "9:16",
+     "9:19.5",
+     "9:20",
+     "1:2",
+     "auto",
+     "21:9",
+     "5:2"
+    ],
+    "default": "1:1",
+    "desc": "Aspect ratio of the generated image. Use auto to let the provider choose."
+   },
+   "enable_safety_checker": {
+    "type": "boolean",
+    "default": true,
+    "desc": "Authorized callers may set false to request relaxed screening."
+   },
+   "quality": {
+    "type": "string",
+    "enum": [
+     "low",
+     "medium",
+     "auto"
+    ],
+    "default": "medium",
+    "desc": "Quality level of the generated image. `auto` lets xAI choose; it currently uses `low` for generation."
+   },
+   "sync_mode": {
+    "type": "boolean",
+    "default": false,
+    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history."
+   },
+   "resolution": {
+    "type": "string",
+    "enum": [
+     "1k",
+     "1.5k",
+     "2k"
+    ],
+    "default": "1k",
+    "desc": "Resolution of the generated image: 1k, 1.5k, or 2k."
    },
    "output_format": {
     "type": "string",
@@ -423,27 +270,152 @@
      "png",
      "webp"
     ],
-    "default": "png",
-    "desc": "Output format for the images"
-   },
-   "prompt": {
-    "type": "string",
-    "req": true,
-    "desc": "The prompt for image generation"
+    "default": "jpeg",
+    "desc": "The format of the generated image."
    },
    "num_images": {
     "type": "integer",
     "default": 1,
-    "desc": "Number of images to generate"
+    "desc": "Number of images to generate."
+   }
+  },
+  "output_schema": "XAIImageOutput",
+  "pricing_text": "Your request will cost **$0.04** (low) or **$0.06** (medium) per image for 1K, and **$0.06** (low) or **$0.08** (medium) per image for 2K.",
+  "model_id": "d9q7mmsregj75mqun5hg",
+  "reviewed_at": "2026-08-06T12:17:31.798Z",
+  "page_url": "https://fal.ai/models/xai/grok-imagine-image/v2.0/text-to-image/api",
+  "harvested_at": "2026-12-07T07:37:20.369Z"
+ },
+ "grok2-edit": {
+  "path": "xai/grok-imagine-image/v2.0/edit",
+  "alias": "grok2",
+  "op": "edit",
+  "inputSchema": "XAIImageEditV2Input",
+  "required": [
+   "prompt"
+  ],
+  "properties": {
+   "prompt": {
+    "type": "string",
+    "desc": "Text description of the desired image."
+   },
+   "aspect_ratio": {
+    "type": "string",
+    "enum": [
+     "2:1",
+     "20:9",
+     "19.5:9",
+     "16:9",
+     "4:3",
+     "3:2",
+     "1:1",
+     "2:3",
+     "3:4",
+     "9:16",
+     "9:19.5",
+     "9:20",
+     "1:2",
+     "auto",
+     "21:9",
+     "5:2"
+    ],
+    "default": "auto",
+    "desc": "Aspect ratio of the edited image. Standard auto uses the nearest supported ratio of the first reference."
+   },
+   "enable_safety_checker": {
+    "type": "boolean",
+    "default": true,
+    "desc": "Authorized callers may set false to request relaxed screening."
+   },
+   "quality": {
+    "type": "string",
+    "enum": [
+     "low",
+     "medium",
+     "auto"
+    ],
+    "default": "medium",
+    "desc": "Quality level of the edited image. `auto` lets xAI choose; it currently uses `medium` for editing."
    },
    "sync_mode": {
     "type": "boolean",
     "default": false,
-    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
+    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history."
    },
+   "resolution": {
+    "type": "string",
+    "enum": [
+     "1k",
+     "1.5k",
+     "2k"
+    ],
+    "default": "1k",
+    "desc": "Resolution of the generated image: 1k, 1.5k, or 2k."
+   },
+   "output_format": {
+    "type": "string",
+    "enum": [
+     "jpeg",
+     "png",
+     "webp"
+    ],
+    "default": "jpeg",
+    "desc": "The format of the generated image."
+   },
+   "num_images": {
+    "type": "integer",
+    "default": 1,
+    "desc": "Number of images to generate."
+   },
+   "image_urls": {
+    "type": "array",
+    "desc": "List of URLs of the images to edit. A maximum of 5 images are supported."
+   }
+  },
+  "output_schema": "XAIImageEditOutput",
+  "pricing_text": "Your request will cost **$0.04** (low) or **$0.06** (medium) per image for 1K, and **$0.06** (low) or **$0.08** (medium) per image for 2K, plus **$0.01** per input image.",
+  "model_id": "d9q7p7cregj75mquo170",
+  "reviewed_at": "2026-08-06T12:22:53.411Z",
+  "page_url": "https://fal.ai/models/xai/grok-imagine-image/v2.0/edit/api",
+  "harvested_at": "2026-12-07T07:37:21.148Z"
+ },
+ "gpt2-t2i": {
+  "path": "openai/gpt-image-2",
+  "alias": "gpt2",
+  "op": "t2i",
+  "inputSchema": "TextToImageRequest",
+  "required": [
+   "prompt"
+  ],
+  "properties": {
    "image_size": {
+    "type": "anyOf",
+    "default": "landscape_4_3",
+    "desc": "The size of the generated image. Supports preset names, explicit {width, height}, or 'auto' to let the model pick the best size. Concrete sizes must have both dimensions as multiples of 16, max edge 3840px, aspect ratio <= 3:1, total pixels between 655,360 and 8,294,400."
+   },
+   "output_compression": {
+    "type": "anyOf",
+    "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+   },
+   "sync_mode": {
+    "type": "boolean",
+    "default": false,
+    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history."
+   },
+   "enable_safety_checker": {
+    "type": "boolean",
+    "default": true,
+    "desc": "Authorized callers may set false to request relaxed screening."
+   },
+   "background": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "transparent",
+     "opaque"
+    ],
     "default": "auto",
-    "desc": "The size of the generated image. Use 'auto' to infer from input images."
+    "desc": "Background for the generated image"
    },
    "quality": {
     "type": "string",
@@ -454,7 +426,142 @@
      "high"
     ],
     "default": "high",
-    "desc": "Quality for the generated image. Use 'auto' to let the model pick the best quality for the"
+    "desc": "Quality for the generated image. Use 'auto' to let the model pick the best quality for the prompt."
+   },
+   "prompt": {
+    "type": "string",
+    "desc": "The prompt for image generation"
+   },
+   "output_format": {
+    "type": "string",
+    "enum": [
+     "jpeg",
+     "png",
+     "webp"
+    ],
+    "default": "png",
+    "desc": "Output format for the images"
+   },
+   "num_images": {
+    "type": "integer",
+    "default": 1,
+    "desc": "Number of images to generate"
+   }
+  },
+  "output_schema": null,
+  "pricing_text": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+  "model_id": "d7j7n6kregjeg91t2f6g",
+  "reviewed_at": "2026-04-20T19:16:42.065Z",
+  "page_url": "https://fal.ai/models/openai/gpt-image-2/api",
+  "harvested_at": "2026-12-07T07:37:22.124Z"
+ },
+ "gpt2-edit": {
+  "path": "openai/gpt-image-2/edit",
+  "alias": "gpt2",
+  "op": "edit",
+  "inputSchema": "EditImageRequest",
+  "required": [
+   "prompt",
+   "image_urls"
+  ],
+  "properties": {
+   "image_urls": {
+    "type": "array",
+    "desc": "The URLs of the images to use as a reference for the generation. A maximum of 16 images are allowed."
+   },
+   "mask_url": {
+    "type": "anyOf",
+    "desc": "Mask image URL. White marks regions to edit and black marks regions to keep."
+   },
+   "output_compression": {
+    "type": "anyOf",
+    "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+   },
+   "sync_mode": {
+    "type": "boolean",
+    "default": false,
+    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history."
+   },
+   "enable_safety_checker": {
+    "type": "boolean",
+    "default": true,
+    "desc": "Authorized callers may set false to request relaxed screening."
+   },
+   "num_images": {
+    "type": "integer",
+    "default": 1,
+    "desc": "Number of images to generate"
+   },
+   "background": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "transparent",
+     "opaque"
+    ],
+    "default": "auto",
+    "desc": "Background for the generated image"
+   },
+   "quality": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "low",
+     "medium",
+     "high"
+    ],
+    "default": "high",
+    "desc": "Quality for the generated image. Use 'auto' to let the model pick the best quality for the prompt."
+   },
+   "prompt": {
+    "type": "string",
+    "desc": "The prompt for image generation"
+   },
+   "output_format": {
+    "type": "string",
+    "enum": [
+     "jpeg",
+     "png",
+     "webp"
+    ],
+    "default": "png",
+    "desc": "Output format for the images"
+   },
+   "image_size": {
+    "type": "anyOf",
+    "default": "auto",
+    "desc": "The size of the generated image. Use 'auto' to infer from input images."
+   }
+  },
+  "output_schema": null,
+  "pricing_text": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001).",
+  "model_id": "d7j7mvcregjen81t2ej0",
+  "reviewed_at": "2026-04-20T19:16:13.451Z",
+  "page_url": "https://fal.ai/models/openai/gpt-image-2/edit/api",
+  "harvested_at": "2026-12-07T07:37:23.091Z"
+ },
+ "flare-t2i": {
+  "path": "openai/gpt-image-2.5/flare/text-to-image",
+  "alias": "flare",
+  "op": "t2i",
+  "inputSchema": "GPTImage25TextToImageRequest",
+  "required": [
+   "prompt"
+  ],
+  "properties": {
+   "output_compression": {
+    "type": "anyOf",
+    "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+   },
+   "num_images": {
+    "type": "integer",
+    "default": 1,
+    "desc": "Number of images to generate"
+   },
+   "sync_mode": {
+    "type": "boolean",
+    "default": false,
+    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history."
    },
    "enable_safety_checker": {
     "type": "boolean",
@@ -470,51 +577,79 @@
     ],
     "default": "auto",
     "desc": "Background for the generated image"
+   },
+   "quality": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "default": "high",
+    "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage. Use 'auto' to let the model choose."
+   },
+   "prompt": {
+    "type": "string",
+    "desc": "The prompt for image generation"
+   },
+   "output_format": {
+    "type": "string",
+    "enum": [
+     "jpeg",
+     "png",
+     "webp"
+    ],
+    "default": "png",
+    "desc": "Output format for the images"
+   },
+   "image_size": {
+    "type": "anyOf",
+    "default": "landscape_4_3",
+    "desc": "The size of the generated image. Supports preset names, explicit {width, height}, or 'auto' to let the model pick the best size. Concrete sizes must have both dimensions as multiples of 16, max edge 3840px, aspect ratio <= 3:1, total pixels between 655,360 and 8,294,400."
    }
-  }
+  },
+  "output_schema": null,
+  "pricing_text": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+  "model_id": "dag68ccregj0c4arse8g",
+  "reviewed_at": "2026-09-08T19:38:25.222Z",
+  "page_url": "https://fal.ai/models/openai/gpt-image-2.5/flare/text-to-image/api",
+  "harvested_at": "2026-12-07T07:37:23.920Z"
  },
  "flare-edit": {
   "path": "openai/gpt-image-2.5/flare/edit",
-  "inputSchema": "GptImage25FlareEditInput",
+  "alias": "flare",
+  "op": "edit",
+  "inputSchema": "GPTImage25EditImageRequest",
   "required": [
    "prompt",
    "image_urls"
   ],
   "properties": {
-   "quality": {
-    "type": "string",
-    "enum": [
-     "auto",
-     "low",
-     "medium",
-     "high",
-     "xhigh",
-     "max"
-    ],
-    "default": "high",
-    "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage"
+   "image_urls": {
+    "type": "array",
+    "desc": "The URLs of the images to use as a reference for the generation. A maximum of 16 images are allowed."
    },
-   "mask_url": {
-    "desc": "The URL of the mask image to use for the generation. This indicates what part of the image"
+   "output_compression": {
+    "type": "anyOf",
+    "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+   },
+   "image_size": {
+    "type": "anyOf",
+    "default": "auto",
+    "desc": "The size of the generated image. Use 'auto' to infer from input images."
+   },
+   "sync_mode": {
+    "type": "boolean",
+    "default": false,
+    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history."
    },
    "enable_safety_checker": {
     "type": "boolean",
     "default": true,
     "desc": "Authorized callers may set false to request relaxed screening."
-   },
-   "sync_mode": {
-    "type": "boolean",
-    "default": false,
-    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
-   },
-   "prompt": {
-    "type": "string",
-    "req": true,
-    "desc": "The prompt for image generation"
-   },
-   "image_size": {
-    "default": "auto",
-    "desc": "The size of the generated image. Use 'auto' to infer from input images."
    },
    "num_images": {
     "type": "integer",
@@ -531,13 +666,22 @@
     "default": "auto",
     "desc": "Background for the generated image"
    },
-   "output_compression": {
-    "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+   "quality": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "default": "high",
+    "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage. Use 'auto' to let the model choose."
    },
-   "image_urls": {
-    "type": "array",
-    "req": true,
-    "desc": "The URLs of the images to use as a reference for the generation. A maximum of 16 images ar"
+   "prompt": {
+    "type": "string",
+    "desc": "The prompt for image generation"
    },
    "output_format": {
     "type": "string",
@@ -548,17 +692,120 @@
     ],
     "default": "png",
     "desc": "Output format for the images"
+   },
+   "mask_url": {
+    "type": "anyOf",
+    "desc": "Mask image URL. White marks regions to edit and black marks regions to keep."
    }
-  }
+  },
+  "output_schema": null,
+  "pricing_text": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001).",
+  "model_id": "dag6924regj0c4irt0lg",
+  "reviewed_at": "2026-09-08T19:39:52.983Z",
+  "page_url": "https://fal.ai/models/openai/gpt-image-2.5/flare/edit/api",
+  "harvested_at": "2026-12-07T07:37:24.795Z"
+ },
+ "sunburst-t2i": {
+  "path": "openai/gpt-image-2.5/sunburst/text-to-image",
+  "alias": "sunburst",
+  "op": "t2i",
+  "inputSchema": "GPTImage25TextToImageRequest",
+  "required": [
+   "prompt"
+  ],
+  "properties": {
+   "num_images": {
+    "type": "integer",
+    "default": 1,
+    "desc": "Number of images to generate"
+   },
+   "quality": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "default": "high",
+    "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage. Use 'auto' to let the model choose."
+   },
+   "background": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "transparent",
+     "opaque"
+    ],
+    "default": "auto",
+    "desc": "Background for the generated image"
+   },
+   "prompt": {
+    "type": "string",
+    "desc": "The prompt for image generation"
+   },
+   "enable_safety_checker": {
+    "type": "boolean",
+    "default": true,
+    "desc": "Authorized callers may set false to request relaxed screening."
+   },
+   "image_size": {
+    "type": "anyOf",
+    "default": "landscape_4_3",
+    "desc": "The size of the generated image. Supports preset names, explicit {width, height}, or 'auto' to let the model pick the best size. Concrete sizes must have both dimensions as multiples of 16, max edge 3840px, aspect ratio <= 3:1, total pixels between 655,360 and 8,294,400."
+   },
+   "sync_mode": {
+    "type": "boolean",
+    "default": false,
+    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history."
+   },
+   "output_format": {
+    "type": "string",
+    "enum": [
+     "jpeg",
+     "png",
+     "webp"
+    ],
+    "default": "png",
+    "desc": "Output format for the images"
+   },
+   "output_compression": {
+    "type": "anyOf",
+    "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
+   }
+  },
+  "output_schema": null,
+  "pricing_text": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+  "model_id": "dag69p4regj0jrqrufi0",
+  "reviewed_at": "2026-09-08T19:41:24.961Z",
+  "page_url": "https://fal.ai/models/openai/gpt-image-2.5/sunburst/text-to-image/api",
+  "harvested_at": "2026-12-07T07:37:25.512Z"
  },
  "sunburst-edit": {
   "path": "openai/gpt-image-2.5/sunburst/edit",
-  "inputSchema": "GptImage25SunburstEditInput",
+  "alias": "sunburst",
+  "op": "edit",
+  "inputSchema": "GPTImage25EditImageRequest",
   "required": [
    "prompt",
    "image_urls"
   ],
   "properties": {
+   "image_urls": {
+    "type": "array",
+    "desc": "The URLs of the images to use as a reference for the generation. A maximum of 16 images are allowed."
+   },
+   "num_images": {
+    "type": "integer",
+    "default": 1,
+    "desc": "Number of images to generate"
+   },
+   "mask_url": {
+    "type": "anyOf",
+    "desc": "Mask image URL. White marks regions to edit and black marks regions to keep."
+   },
    "quality": {
     "type": "string",
     "enum": [
@@ -570,34 +817,7 @@
      "max"
     ],
     "default": "high",
-    "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage"
-   },
-   "mask_url": {
-    "desc": "The URL of the mask image to use for the generation. This indicates what part of the image"
-   },
-   "enable_safety_checker": {
-    "type": "boolean",
-    "default": true,
-    "desc": "Authorized callers may set false to request relaxed screening."
-   },
-   "sync_mode": {
-    "type": "boolean",
-    "default": false,
-    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available"
-   },
-   "prompt": {
-    "type": "string",
-    "req": true,
-    "desc": "The prompt for image generation"
-   },
-   "image_size": {
-    "default": "auto",
-    "desc": "The size of the generated image. Use 'auto' to infer from input images."
-   },
-   "num_images": {
-    "type": "integer",
-    "default": 1,
-    "desc": "Number of images to generate"
+    "desc": "Quality for the generated image. Higher settings increase detail, latency, and token usage. Use 'auto' to let the model choose."
    },
    "background": {
     "type": "string",
@@ -609,13 +829,23 @@
     "default": "auto",
     "desc": "Background for the generated image"
    },
+   "prompt": {
+    "type": "string",
+    "desc": "The prompt for image generation"
+   },
    "output_compression": {
+    "type": "anyOf",
     "desc": "Compression level from 0 to 100. Only supported when output_format is 'jpeg' or 'webp'."
    },
-   "image_urls": {
-    "type": "array",
-    "req": true,
-    "desc": "The URLs of the images to use as a reference for the generation. A maximum of 16 images ar"
+   "image_size": {
+    "type": "anyOf",
+    "default": "auto",
+    "desc": "The size of the generated image. Use 'auto' to infer from input images."
+   },
+   "sync_mode": {
+    "type": "boolean",
+    "default": false,
+    "desc": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history."
    },
    "output_format": {
     "type": "string",
@@ -626,7 +856,18 @@
     ],
     "default": "png",
     "desc": "Output format for the images"
+   },
+   "enable_safety_checker": {
+    "type": "boolean",
+    "default": true,
+    "desc": "Authorized callers may set false to request relaxed screening."
    }
-  }
+  },
+  "output_schema": null,
+  "pricing_text": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001).",
+  "model_id": "dag6akkregj0jr2s09k0",
+  "reviewed_at": "2026-09-08T19:43:14.655Z",
+  "page_url": "https://fal.ai/models/openai/gpt-image-2.5/sunburst/edit/api",
+  "harvested_at": "2026-12-07T07:37:26.176Z"
  }
 }

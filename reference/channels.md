@@ -7,11 +7,11 @@
 
 | 模型 | fal 价（每张） | Replicate 价（每张） | 编辑保真 | 实测（2026-11-30） | 建议 |
 |---|---|---|---|---|---|
-| nb21 | $0.08 / $0.12(2K) / $0.16(4K) | $0.0336(1K) / $0.0504(2K) / $0.1134(4K) | fal SSIM **0.975** vs Replicate 0.174（历史极端case）；本轮同图实测 0.912 vs 0.870 | ✅ fal t2i 22s / edit 48s；rep t2i 21s / edit 22s；Files API 上传成功 | **精修/编辑→fal；草稿/批量→replicate** |
-| grok2 | $0.06（low $0.04；2k×1.4） | $0.02 | fal 0.746 / replicate 0.951 | 未实测 | 快出图→replicate 便宜；要求 fal 参数（quality/resolution/多图）→fal |
-| gpt2 | ≈$0.16 | low $0.012 / medium $0.047 / high $0.128 | fal 0.21 / replicate 0.077 | 未实测 | 试错→replicate low 档（省 92%） |
-| flare | ≈$0.16（全质量档同价） | high $0.128 / xhigh $0.25 / max $0.50 | fal 0.919 / replicate 0.169 | 未实测 | high 及以下→replicate；xhigh/max→fal |
-| sunburst | ≈$0.16 | 同 flare | fal 0.969 / replicate 0.183 | 未实测 | 同上 |
+| nb21 | **token 计费**（历史预算 ≈$0.08@1K，实扣以账单为准） | $0.0336(1K) / $0.0504(2K) / $0.1134(4K) | fal SSIM **0.975** vs Replicate 0.174（历史极端case）；本轮同图实测 0.912 vs 0.870 | ✅ fal t2i 22s / edit 48s；rep t2i 21s / edit 22s；Files API 上传成功 | **精修/编辑→fal；草稿/批量→replicate** |
+| grok2 | $0.04/0.06（1K low/medium）· $0.06/0.08（2K low/medium） | $0.02 | fal 0.746 / replicate 0.951 | 未实测 | 快出图→replicate 便宜；要求 fal 参数（quality/resolution/多图）→fal |
+| gpt2 | **token 计费**（历史预算 ≈$0.16） | low $0.012 / medium $0.047 / high $0.128 | fal 0.21 / replicate 0.077 | 未实测 | 试错→replicate low 档（省 92%） |
+| flare | **token 计费**（历史预算 ≈$0.16） | high $0.128 / xhigh $0.25 / max $0.50 | fal 0.919 / replicate 0.169 | 未实测 | high 及以下→replicate；xhigh/max→fal |
+| sunburst | **token 计费**（历史预算 ≈$0.16） | 同 flare | fal 0.969 / replicate 0.183 | 未实测 | 同上 |
 
 **规则（agent 按此选通道）**
 
@@ -51,3 +51,13 @@
 - 两条通道的 t2i/edit 均跑通；Replicate `image_input` 映射与 `--upload`（Files API）真实生效。
 - 同一输入图编辑：fal SSIM 0.912 vs Replicate SSIM 0.870 → 精修仍走 fal。
 - 价格为估算，`models.json` 的 fal 价格档采集于 2026-10-09（待控制台校准），Replicate 采集于 2026-11-26。
+
+## 7. 价格与 schema 校准（2026-12-07）
+
+- **fal schema 已重新采集**（`scripts/harvest-fal.mjs`，免 token）：10/10 端点成功，含此前 404 的 `google/nano-banana-2.1`（t2i/edit）与 `openai/gpt-image-2`；参数描述不再被截断到 90 字符。
+- **fal 价格口径修正**：
+  - `nb21`/`gpt2`/`flare`/`sunburst`：目录为 **token 计费**（文本/图像 token），无法离线折算按张价 → 保留历史预算值并标 `confidence=low`，CLI 估价会打 ⚠️ 提示；精确成本以控制台账单为准。
+  - `grok2`：目录为 **质量×分辨率二维定价**（1K low $0.04 / medium $0.06；2K low $0.06 / medium $0.08），已按档写入 registry。
+  - Replicate 价来自公开页 `billingConfig`（2026-11-26），confidence=high。
+- **CI/漂移**：`node scripts/harvest-fal.mjs --check` 可检测 path/required/参数集/价格文本变化；`sync-registry.mjs` 把存档同步回 registry（参数、schema 状态、价格档）。
+- **Replicate 错误码（已核对公开 OpenAPI）**：文档化响应为 400/404/413/500；429 见限流文档；**402 未文档化**。CLI 的 failover 只对 401/403/404/429/5xx/网络超时（submit 阶段）切换；**413（payload too large）不切换**，用 `--upload` 或公网 URL 规避。

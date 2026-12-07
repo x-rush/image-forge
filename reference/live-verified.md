@@ -24,3 +24,10 @@
 ## 成本口径
 
 图像 4 次调用估算合计 **$0.23**；实际以 fal/Replicate 控制台 Billing 为准。
+
+## 追加：schema / 价格校准（2026-12-07，无新增调用）
+
+- 新增 `scripts/harvest-fal.mjs`（免 token）：从 fal 模型页内嵌 OpenAPI 重新采集，10/10 图像端点成功——包括此前 404 的 `google/nano-banana-2.1` 与 `openai/gpt-image-2`；参数描述完整（不再 90 字符截断）。
+- `scripts/sync-registry.mjs` 已把参数规格/required/schema 状态/价格同步回 registry；`harvest-fal --check` 实测"无漂移"。
+- 价格口径修正：nb21/gpt2/flare/sunburst 的 fal 目录为 **token 计费**（保留历史预算值 + `confidence=low` + CLI ⚠️ 提示）；grok2 为质量×分辨率二维价（1K low $0.04 / medium $0.06；2K low $0.06 / medium $0.08）已精确写入。
+- Replicate 错误码核对（公开 OpenAPI）：400/404/413/500，429 见限流文档，402 未文档化；413 不触发通道切换（改用 `--upload`/URL）。

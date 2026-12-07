@@ -63,6 +63,8 @@ image-forge/
     ├── gen-image.mjs               # 生图/编辑 CLI
     ├── cutout.mjs / budget.mjs
     ├── harvest-replicate.mjs       # Replicate 采集/漂移检查
+    node scripts/harvest-fal.mjs --check                        # fal schema/价格漂移检查（免 token）
+    node scripts/sync-registry.mjs                             # 采集结果同步回 registry
     └── gen-params-doc.mjs          # 由 registry 生成 params.md
 ```
 

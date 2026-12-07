@@ -25,6 +25,8 @@ export REPLICATE_API_TOKEN="r8_..." # https://replicate.com/account/api-tokens�
 - `<skill>/scripts/cutout.mjs` — 纯色背景 → 透明 PNG（JPEG/WebP 需 ffmpeg）
 - `<skill>/scripts/budget.mjs` — 账本报表 + 月预算 + fal 余额查询
 - `<skill>/scripts/harvest-replicate.mjs` — Replicate schema/价格采集与漂移检查（**免 token**）
+- `<skill>/scripts/harvest-fal.mjs` — fal 10 个 fal 端点 的 schema/价格文本采集与漂移检查（**免 token**）
+- `<skill>/scripts/sync-registry.mjs` — 把采集结果同步回 `models.json`（参数/required/schema/价格）
 - `<skill>/scripts/gen-params-doc.mjs` — 由注册表生成 `reference/params.md`
 - `<skill>/scripts/verify.mjs` — 离线校验（registry↔schema、全操作 dry-run、文档卫生）
 - `<skill>/models.json` — registry v2：模型 × 通道 × 操作 × 参数规格 × 价格

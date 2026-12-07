@@ -350,7 +350,11 @@ function printPlan(plan, a) {
   const shown = JSON.stringify({ channel: plan.channel, op: plan.op, endpoint: plan.endpoint, params: plan.body }, (k, v) => (typeof v === 'string' && v.startsWith('data:') ? v.slice(0, 40) + `…(${v.length}b)` : v), 1);
   ok(`📤 ${plan.channel}:${plan.op} → ${plan.endpoint}`);
   ok(`   参数: ${Object.keys(plan.body).join(', ')}`);
-  if (plan.est != null) ok(`💳 估算 $${plan.est.toFixed(3)}（${plan.chCfg.price?.kind ?? 'per_image'}；账面口径，实扣以控制台为准）`);
+  if (plan.est != null) {
+    const pr = plan.chCfg.price ?? {};
+    const warn = pr.confidence === 'low' ? ` · ⚠️ 价格待校准（${pr.note ?? '见 reference/params.md'}）` : '';
+    ok(`💳 估算 $${plan.est.toFixed(3)}（${pr.kind ?? 'per_image'}；账面口径，实扣以控制台为准）${warn}`);
+  }
   if (a.dryRun) ok('🧪 DRY RUN 请求体:\n' + shown);
 }
 
