@@ -31,3 +31,9 @@
 - `scripts/sync-registry.mjs` 已把参数规格/required/schema 状态/价格同步回 registry；`harvest-fal --check` 实测"无漂移"。
 - 价格口径修正：nb21/gpt2/flare/sunburst 的 fal 目录为 **token 计费**（保留历史预算值 + `confidence=low` + CLI ⚠️ 提示）；grok2 为质量×分辨率二维价（1K low $0.04 / medium $0.06；2K low $0.06 / medium $0.08）已精确写入。
 - Replicate 错误码核对（公开 OpenAPI）：400/404/413/500，429 见限流文档，402 未文档化；413 不触发通道切换（改用 `--upload`/URL）。
+
+## 追加：failover 真实演练（2026-12-07，$0.02）
+
+- 条件：`FAL_KEY` 置为无效值、`REPLICATE_API_TOKEN` 有效，走默认 fal 优先。
+- 结果：fal 提交 401 → 自动切换 Replicate（`xai/grok-imagine-image`）→ 11.1s 出图成功；账本记录 `channel=replicate`、`fallback_from=fal`，估算 $0.02。
+- 结论：**提交阶段失败的通道切换在真实 API 上成立且只扣一次费**；已拿到任务 id 后失败仍不切换（只 `--resume`）。

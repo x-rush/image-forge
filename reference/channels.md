@@ -60,4 +60,5 @@
   - `grok2`：目录为 **质量×分辨率二维定价**（1K low $0.04 / medium $0.06；2K low $0.06 / medium $0.08），已按档写入 registry。
   - Replicate 价来自公开页 `billingConfig`（2026-11-26），confidence=high。
 - **CI/漂移**：`node scripts/harvest-fal.mjs --check` 可检测 path/required/参数集/价格文本变化；`sync-registry.mjs` 把存档同步回 registry（参数、schema 状态、价格档）。
-- **Replicate 错误码（已核对公开 OpenAPI）**：文档化响应为 400/404/413/500；429 见限流文档；**402 未文档化**。CLI 的 failover 只对 401/403/404/429/5xx/网络超时（submit 阶段）切换；**413（payload too large）不切换**，用 `--upload` 或公网 URL 规避。
+- **Replicate 错误码（已核对公开 OpenAPI）**：文档化响应为 400/404/413/500；429 见限流文档；**402 未文档化但按余额不足处理**。CLI 的 failover 对 401/402/403/404/429/5xx/网络超时（submit 阶段）切换；**413（payload too large）不切换**，用 `--upload` 或公网 URL 规避。
+- **failover 真实演练已通过（2026-12-07）**：无效 FAL_KEY + 有效 Replicate → fal 401 自动切 Replicate 成功，账本 `fallback_from=fal`，仅扣 $0.02。

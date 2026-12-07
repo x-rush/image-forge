@@ -33,7 +33,7 @@ export function authHint() {
   return 'REPLICATE_API_TOKEN（https://replicate.com/account/api-tokens），或 providers/token.txt';
 }
 
-const httpError = (msg, status, phase) => { const e = new Error(msg); e.status = status; e.phase = phase; e.retryable = phase === 'submit' && (status === 0 || status === 401 || status === 403 || status === 404 || status === 429 || status >= 500); return e; };
+const httpError = (msg, status, phase) => { const e = new Error(msg); e.status = status; e.phase = phase; e.retryable = phase === 'submit' && (status === 0 || status === 401 || status === 402 || status === 403 || status === 404 || status === 429 || status >= 500); return e; };
 
 async function createPrediction({ slug, official, version, input, apiKey }) {
   const url = official ? `${BASE}/models/${slug}/predictions` : `${BASE}/predictions`;
@@ -48,7 +48,8 @@ async function createPrediction({ slug, official, version, input, apiKey }) {
   const j = safeJson(text);
   if (!r.ok) {
     const detail = j?.detail ? (typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail)) : text.slice(0, 500);
-    throw httpError(`Replicate 创建预测 HTTP ${r.status}: ${detail}`, r.status, 'submit');
+    const hint = r.status === 413 ? '（payload too large：大文件改用 --upload 或公网 URL；413 不会重试/切通道）' : '';
+    throw httpError(`Replicate 创建预测 HTTP ${r.status}${hint}: ${detail}`, r.status, 'submit');
   }
   return j;
 }
