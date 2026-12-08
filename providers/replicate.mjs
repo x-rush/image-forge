@@ -1,131 +1,125 @@
 #!/usr/bin/env node
 /**
- * Replicate provider — 异步预测式 API
+ * Replicate provider — 异步预测式 API（v2，一等通道，2026-11-26 重构）
  *
- * ═══════════════ REPLICATE_API_TOKEN 配置入口（三选一，优先级从高到低）═══════════════
- *  1. 环境变量（推荐）：
- *       setx REPLICATE_API_TOKEN "r8_xxxxxxxxxxxxxxxxxxxxxxxxxxxx"     （Windows 用户级）
- *       export REPLICATE_API_TOKEN="r8_xxx"                             （macOS/Linux）
- *  2. Token 文件（不想进环境变量时）：
- *       在本文件同级创建 token.txt，第一行放 token，即可被自动读取。
- *       ⚠️ token.txt 已列入 .gitignore，永不提交；文件权限仅本人可读。
- *  3. 获取 token：https://replicate.com/account/api-tokens → "Create token"（r8_ 开头）
- * ══════════════════════════════════════════════════════════════════════════════════
+ * 契约：
+ *   generate({ slug, official, input, apiKey, onLog, timeoutMs, preferWait }) → { images:[{url}], prediction_id, raw }
+ *   resume({ prediction_id, apiKey, onLog, timeoutMs })
+ *   resolveToken() / authHint()
  *
- * API 形态（与 fal 的同步 REST 不同）：
- *   POST https://api.replicate.com/v1/models/<owner>/<name>/predictions  → { id }
- *   GET  https://api.replicate.com/v1/predictions/<id>                   → { status, output }
- *   status: starting → processing → succeeded / failed / canceled
- *   鉴权 Header: Authorization: "Bearer <token>"（注意与 fal 的 "Key" 前缀不同）
- *
- * ⚠️ 参数差异（相对 fal）：无 aspect_ratio 的"19.5:9"类极端档；num_images 叫 num_outputs；
- *   输入图字段叫 image（单数，string URL/dataURI）。模型实际 schema 以
- *   https://replicate.com/<owner>/<name>/api/schema 为准，首跑前建议先看一眼。
- *
- * 状态：通道已实测（2026-10-09，t2i 与编辑均跑通，SSIM 矩阵见 models.json 各模型
- *    availability.replicate 段）。注意账户余额 <$5 时创建限速 6 次/分钟（429）。
+ * 要点（对照官方 HTTP API）：
+ *  - 鉴权 Bearer；official 模型用 `POST /v1/models/<owner>/<name>/predictions`，社区模型需 version（走 `/v1/predictions` + version）
+ *  - `Prefer: wait=60` 减少轮询；最长等待 60s，超时转 GET 轮询
+ *  - 429 限流（创建 600/min）→ Retry-After/detail 退避；5xx 重试 3 次
+ *  - 输出 1 小时后被清理（data_removed）→ CLI 必须立即下载
+ *  - 文件输入：>256KB 官方建议用 URL；本 provider 在 --upload 时尝试 Files API，失败回退 data URI
+ *  - 取消：POST /v1/predictions/{id}/cancel（CLI --cancel 直接调用本模块 cancel()）
  */
-
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const BASE = 'https://api.replicate.com/v1';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const safeJson = (t) => { try { return JSON.parse(t); } catch { return null; } };
+
 export function resolveToken() {
-  // 1) 环境变量优先
   if (process.env.REPLICATE_API_TOKEN) return process.env.REPLICATE_API_TOKEN;
-  // 2) 同目录 token.txt（不进 git）
-  const tokenFile = join(dirname(fileURLToPath(import.meta.url)), 'token.txt');
-  if (existsSync(tokenFile)) {
-    const t = readFileSync(tokenFile, 'utf8').trim().split('\n')[0].trim();
-    if (t) return t;
-  }
+  const f = join(dirname(fileURLToPath(import.meta.url)), 'token.txt');
+  if (existsSync(f)) return readFileSync(f, 'utf8').trim().split(/\r?\n/)[0].trim() || null;
   return null;
 }
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-export async function generate({ endpoint, isEdit, prompt, imageUris, params, apiKey, timeoutMs = 300000, onLog = () => {} }) {
-  if (!apiKey) {
-    throw new Error(
-      '未找到 REPLICATE_API_TOKEN。配置方式（三选一）：\n' +
-      '  1. setx REPLICATE_API_TOKEN "r8_xxx"（Windows 用户级，重开终端生效）\n' +
-      '  2. 在 providers/ 目录下创建 token.txt，第一行放 token\n' +
-      '  3. 到 https://replicate.com/account/api-tokens 创建（r8_ 开头）'
-    );
-  }
-
-  // Replicate 输入映射（与 fal 的差异集中在这里）
-  const input = { prompt };
-  if (params.output_format) input.output_format = params.output_format;
-  if (params.aspect_ratio) input.aspect_ratio = params.aspect_ratio;
-  if (params.num_images > 1) input.num_outputs = params.num_images;
-  if (params.seed != null) input.seed = params.seed;
-  if (isEdit) {
-    if (!imageUris?.length) throw new Error('编辑模式需要输入图');
-    input.image = imageUris[0]; // Replicate 用单数字段（kontext 系）
-  }
-
-  // 创建 prediction（官方推荐走 models 端点，自动指向最新版本）
-  const createRes = await fetch(`https://api.replicate.com/v1/models/${endpoint}/predictions`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', Prefer: 'wait' },
-    body: JSON.stringify({ input }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!createRes.ok) {
-    throw new Error(`Replicate 创建预测失败 HTTP ${createRes.status}: ${(await createRes.text()).slice(0, 500)}`);
-  }
-  let pred = await createRes.json();
-  // 提交即回显 id：中断后可凭 id 恢复（resume 入口 / 手动 GET /v1/predictions/<id>）
-  onLog(`prediction_id=${pred.id}`);
-
-  // Prefer: wait 最多挂 ~60s；未完成则轮询
-  const deadline = Date.now() + timeoutMs;
-  while (!['succeeded', 'failed', 'canceled'].includes(pred.status)) {
-    if (Date.now() > deadline) throw new Error(`Replicate 轮询超时（${timeoutMs / 1000}s），prediction ${pred.id}`);
-    onLog(`  replicate ${pred.status}...`);
-    await sleep(2000);
-    const poll = await fetch(`https://api.replicate.com/v1/predictions/${pred.id}`, {
-      headers: { Authorization: `Bearer ${apiKey}` },
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!poll.ok) throw new Error(`Replicate 轮询失败 HTTP ${poll.status}`);
-    pred = await poll.json();
-  }
-  if (pred.status !== 'succeeded') {
-    throw new Error(`Replicate 预测 ${pred.status}: ${(pred.error || '无错误详情').toString().slice(0, 400)}`);
-  }
-
-  // output 兼容三种形态：string / string[] / {images:[...]}
-  const out = pred.output;
-  let urls = Array.isArray(out) ? out : typeof out === 'string' ? [out] : out?.images?.map((i) => (typeof i === 'string' ? i : i.url)) || [];
-  if (!urls.length) throw new Error(`Replicate output 无可用图片 URL: ${JSON.stringify(out).slice(0, 300)}`);
-  // gen-image.mjs 统一按 url 下载落盘；b64_json 形态 Replicate 不使用
-  return { images: urls.map((u) => ({ url: u })), request_id: pred.id };
+export function authHint() {
+  return 'REPLICATE_API_TOKEN（https://replicate.com/account/api-tokens），或 providers/token.txt';
 }
 
-// 中断恢复：凭 prediction id 重取（GET /v1/predictions/<id>，服务端托管不重复扣费）
-export async function resume({ request_id: prediction_id, apiKey, onLog = () => {}, timeoutMs = 300000 }) {
+const httpError = (msg, status, phase) => { const e = new Error(msg); e.status = status; e.phase = phase; e.retryable = phase === 'submit' && (status === 0 || status === 401 || status === 402 || status === 403 || status === 404 || status === 429 || status >= 500); return e; };
+
+async function createPrediction({ slug, official, version, input, apiKey }) {
+  const url = official ? `${BASE}/models/${slug}/predictions` : `${BASE}/predictions`;
+  const body = official ? { input } : { version, input };
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', Prefer: 'wait=60' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(90000),
+  });
+  const text = await r.text();
+  const j = safeJson(text);
+  if (!r.ok) {
+    const detail = j?.detail ? (typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail)) : text.slice(0, 500);
+    const hint = r.status === 413 ? '（payload too large：大文件改用 --upload 或公网 URL；413 不会重试/切通道）' : '';
+    throw httpError(`Replicate 创建预测 HTTP ${r.status}${hint}: ${detail}`, r.status, 'submit');
+  }
+  return j;
+}
+
+async function getPrediction(id, apiKey) {
+  const r = await fetch(`${BASE}/predictions/${id}`, { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw httpError(`Replicate 轮询 HTTP ${r.status}`, r.status, 'poll');
+  return r.json();
+}
+
+async function pollUntilDone(pred, apiKey, timeoutMs, onLog) {
   const deadline = Date.now() + timeoutMs;
-  let pred = null;
-  while (Date.now() < deadline) {
-    const r = await fetch(`https://api.replicate.com/v1/predictions/${encodeURIComponent(prediction_id)}`, {
-      headers: { Authorization: `Bearer ${apiKey}` },
-      signal: AbortSignal.timeout(30000),
-    });
-    if (r.status === 404) throw new Error(`prediction 不存在：${prediction_id}`);
-    if (r.status === 401) throw new Error('Replicate 401：token 无效');
-    if (!r.ok) throw new Error(`Replicate 轮询 HTTP ${r.status}`);
-    pred = await r.json();
-    if (['succeeded', 'failed', 'canceled'].includes(pred.status)) break;
-    onLog(`… ${pred.status}`);
-    await new Promise((r2) => setTimeout(r2, 3000));
+  let tries = 0;
+  while (!['succeeded', 'failed', 'canceled'].includes(pred.status)) {
+    if (Date.now() > deadline) throw httpError(`Replicate 轮询超时（${timeoutMs / 1000}s），prediction ${pred.id}（可用 --resume 重取）`, 0, 'poll');
+    await sleep(Math.min(3000, 1000 + tries * 500));
+    try {
+      pred = await getPrediction(pred.id, apiKey);
+    } catch (e) {
+      if (++tries >= 3) throw e; // 429/5xx 让上层重试或 resume
+      onLog(`⚠️ 轮询瞬时错误（${tries}/3）: ${e.message}`);
+    }
   }
-  if (!pred || pred.status !== 'succeeded') {
-    throw new Error(`Replicate 预测 ${pred?.status ?? '?'}: ${(pred?.error || '无错误详情').toString().slice(0, 300)}`);
-  }
-  const out = pred.output;
-  const urls = Array.isArray(out) ? out : typeof out === 'string' ? [out] : out?.images?.map((i) => (typeof i === 'string' ? i : i.url)) || [];
-  if (!urls.length) throw new Error(`Replicate output 无可用图片 URL: ${JSON.stringify(out).slice(0, 300)}`);
-  return { images: urls.map((u) => ({ url: u })), request_id: pred.id };
+  return pred;
+}
+
+export function parseOutput(out) {
+  const urls = typeof out === 'string' ? [out]
+    : Array.isArray(out) ? out.map((x) => (typeof x === 'string' ? x : x?.url)).filter(Boolean)
+    : out?.url ? [out.url] : out?.images ? out.images.map((x) => (typeof x === 'string' ? x : x?.url)).filter(Boolean) : [];
+  return urls;
+}
+
+export async function generate({ slug, official = true, version, input, apiKey, onLog = () => {}, timeoutMs = 600_000 }) {
+  if (!apiKey) throw new Error(`未找到 REPLICATE_API_TOKEN。配置：${authHint()}`);
+  let pred = await createPrediction({ slug, official, version, input, apiKey });
+  onLog(`prediction_id=${pred.id}（${pred.status}）`);
+  pred = await pollUntilDone(pred, apiKey, timeoutMs, onLog);
+  if (pred.status !== 'succeeded') throw new Error(`Replicate 预测 ${pred.status}: ${(pred.error || '无错误详情').toString().slice(0, 400)}`);
+  const urls = parseOutput(pred.output);
+  if (!urls.length) throw new Error(`Replicate output 无可用文件 URL: ${JSON.stringify(pred.output).slice(0, 300)}`);
+  return { images: urls.map((u) => ({ url: u })), prediction_id: pred.id, metrics: pred.metrics, raw: pred };
+}
+
+export async function resume({ prediction_id, apiKey, onLog = () => {}, timeoutMs = 600_000 }) {
+  let pred = await getPrediction(prediction_id, apiKey);
+  if (!['succeeded', 'failed', 'canceled'].includes(pred.status)) pred = await pollUntilDone(pred, apiKey, timeoutMs, onLog);
+  if (pred.status !== 'succeeded') throw new Error(`Replicate 预测 ${pred.status}: ${(pred.error || '无错误详情').toString().slice(0, 400)}`);
+  const urls = parseOutput(pred.output);
+  if (!urls.length) throw new Error(`Replicate output 无可用文件 URL（可能已过期 1h）`);
+  return { images: urls.map((u) => ({ url: u })), prediction_id: pred.id, raw: pred };
+}
+
+export async function cancel(prediction_id, apiKey) {
+  const r = await fetch(`${BASE}/predictions/${encodeURIComponent(prediction_id)}/cancel`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` } });
+  if (!r.ok) throw new Error(`Replicate 取消失败 HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return r.json();
+}
+
+/** 大文件上传（官方 Files API；响应形态按 url/ urls.get 防御式解析，失败返回 null 由调用方回退 data URI） */
+export async function uploadFile({ path, mime, apiKey }) {
+  try {
+    const buf = readFileSync(path);
+    const form = new FormData();
+    form.append('content', new Blob([buf], { type: mime }), encodeURIComponent(path.split('/').pop()));
+    const meta = new Blob([JSON.stringify({})], { type: 'application/json' });
+    form.append('metadata', meta);
+    const r = await fetch(`${BASE}/files`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` }, body: form, signal: AbortSignal.timeout(120000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j?.urls?.get ?? j?.url ?? null;
+  } catch { return null; }
 }

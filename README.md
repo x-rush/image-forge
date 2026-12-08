@@ -1,97 +1,84 @@
 # image-forge
 
-Multi-provider AI image generation & editing engine for AI coding agents (Claude Code, ZCode, and other SKILL.md-compatible agents). One CLI across **fal.ai** and **Replicate**, routing five flagship models — Google Nano Banana 2.1, xAI Grok Imagine, OpenAI GPT-Image 2 / 2.5 (Flare & Sunburst) — through a JSON model registry: **adding a model or provider is configuration, not code**.
+多通道 AI 图像生成与编辑引擎，给 AI coding agent 用。**fal.ai 为默认通道，Replicate 为一等通道**（同一套 registry、同一套参数校验、同一套价格与账本）。模型/端点/参数规格/价格都在 `models.json`——**加模型或加参数是改 JSON，不改代码**。
 
-## Why
+## 为什么
 
-Most image-gen wrappers hardcode one gateway and one model list. That breaks twice: gateways have different API shapes (fal = sync REST; Replicate = async predictions), and model catalogs change weekly (new model drops, endpoint splits, deprecated params). image-forge separates:
+- **注册表驱动**：`models.json` v2 描述 模型 × 通道 × 操作(t2i/edit) × 参数规格(type/enum/default/required/desc) × 价格；CLI 自动生成 `--param` 通路、校验与文档。
+- **两条通道同标准**：fal（队列 API）与 Replicate（predictions API）都支持：提交→轮询→下载→记账、断点 resume、通道失败切换、`--dry-run` 预检。
+- **可离线校验**：fal 用 OpenAPI 存档；Replicate 用公开模型页内嵌 schema（`harvest-replicate.mjs`，**免 token**），参数/价格漂移可监控。
 
-- **providers/** — channel protocol only (auth header, request shape, polling)
-- **models.json** — model registry: alias → endpoints, per-channel parameter enums (probed from live schemas), verified prices
-- **SKILL.md** — orchestration: budget check → intent confirm → model selection → prompt assembly → generate-once → visual inspection
-
-## Models (all verified on both channels, 2026-10)
-
-| Alias | Vendor | Model | Best for | fal price |
-| --- | --- | --- | --- | --- |
-| `nb21` | Google | Nano Banana 2.1 | Photo retouching / in-place editing — **edit SSIM 0.975, highest** | $0.08 |
-| `grok2` | xAI | Grok Imagine Image | Fast iteration (13-16s) — **edit on Replicate (0.951) beats fal (0.746)** | $0.04–0.06 |
-| `gpt2` | OpenAI | GPT Image 2 | Images with heavy text (editing = full repaint on both channels) | ≈$0.16 |
-| `flare` | OpenAI | GPT Image 2.5 Flare | Premium edits (SSIM 0.919) | ≈$0.16 |
-| `sunburst` | OpenAI | GPT Image 2.5 Sunburst | 2.5 quality tier (**edit SSIM 0.969, 2nd best**) | ≈$0.16 |
-
-Replicate billing is GPU-time based (no public per-image price); official-reference benchmarks are recorded per model in `models.json`.
-
-**Key finding from our 21-image verification matrix**: the same model can edit very differently across channels (grok2: Replicate 0.951 vs fal 0.746). The registry records `edit_ssim_verified` and `best_edit_channel` per model so the agent picks the right channel automatically.
-
-## Install
+## 安装
 
 ```bash
 git clone https://github.com/x-rush/image-forge ~/.agents/skills/image-forge
-
-# Provider auth — pick one or both:
-export FAL_KEY="..."                          # https://fal.ai/dashboard/keys
-export REPLICATE_API_TOKEN="r8_..."           # https://replicate.com/account/api-tokens
-# Replicate alternative (file-based, gitignored):
-#   echo "r8_..." > ~/.agents/skills/image-forge/providers/token.txt
-
-node ~/.agents/skills/image-forge/scripts/budget.mjs --set 10   # optional monthly budget
+export FAL_KEY=...                 # fal.ai
+export REPLICATE_API_TOKEN=r8_...  # replicate.com（可选；但两条通道都配才能 failover）
+# Replicate 也可用文件：echo "r8_..." > providers/token.txt（gitignore）
 ```
 
-Requires Node >= 18. Optional: `ffmpeg` on PATH.
+Node ≥ 18；`ffmpeg` 可选（抠图/SSIM 用）。
 
-## Usage
+## 用法
 
 ```bash
-GEN=~/.agents/skills/image-forge/scripts/gen-image.js
+GEN=~/.agents/skills/image-forge/scripts/gen-image.mjs
 
-node $GEN --model grok2 --prompt "a cat on a windowsill" --size 1024x1024 --out cat.png
-node $GEN --model nb21 --prompt "remove the crowd, keep her pose" --image photo.jpg --out retouched.png
-node $GEN --model nb21 --provider replicate --prompt "..." --out alt.png   # explicit channel
-node $GEN --intent --describe "客户头像精修"    # decision support: dumps registry + enums
-node $GEN --report && node ~/.agents/skills/image-forge/scripts/budget.mjs --check
+node $GEN --list                                    # 目录：模型×通道×操作×参数×价格
+node $GEN --model grok2 --prompt "..." --size 1024x1024 --out cat.png
+node $GEN --model nb21 --prompt "精修指令" --image in.jpg --out out.png
+node $GEN --model nb21 --provider replicate --prompt "..." --out cheap.png
+node $GEN --model flare --prompt "..." --quality max --param moderation=low --out final.png
+node $GEN --model gpt2 --prompt "..." --dry-run      # 只校验+估价，不提交
+node $GEN --report
+node ~/.agents/skills/image-forge/scripts/cutout.mjs --in x.png --out y.png
+node ~/.agents/skills/image-forge/scripts/budget.mjs --check
 ```
 
-All flags: `--model --provider --prompt --size --aspect --resolution --quality --format --background --compression --seed --image --out --n --intent --describe --report`.
+全部旗标见 `--help`；参数细节见 `reference/params.md`；通道选型见 `reference/channels.md`。
 
-## What makes this skill different
+## 通道与价格（2026-11-26）
 
-- **Verified parameter matrix** — every endpoint's schema probed via 422 error-reflection (free), not guessed from docs
-- **Auto edit-routing** — gateways split edit models into separate `/edit` endpoints; the legacy unified endpoints silently *ignore* input images and hallucinate strangers. EDIT_MAP handles all routing
-- **Cross-channel SSIM discipline** — in-place retouching is verified with ffmpeg SSIM per channel/model; "same model" does not mean "same edit behavior" across gateways
-- **Hard-won prompt rules** — negation phrasing invites split-panels; soft verbs get ignored; facial flaws must be enumerated. All captured in `reference/lessons.md`
-- **EXIF-aware aspect ratio** — iPhone portraits are stored landscape+rotation; the script reads orientation so edits never get the wrong canvas
-- **Spend ledger + budget guardrails** — per-generation cost logging, monthly budget with hard-stop behavior
-- **--intent decision mode** — dumps the full registry + enums for the agent to derive best parameters from user requirements
+| 模型 | fal | Replicate | 备注 |
+|---|---|---|---|
+| nb21 | $0.08（2K $0.12 / 4K $0.16） | $0.0336 / $0.0504 / $0.1134 | 编辑保真 fal 0.975 vs rep 0.174 → 精修用 fal |
+| grok2 | $0.04–0.06 | $0.02 | Replicate 缺 quality/resolution/多图 |
+| gpt2 | ≈$0.16 | low $0.012 / medium $0.047 / high $0.128 | 试错走 replicate low |
+| flare / sunburst | ≈$0.16（全档同价） | high $0.128 / xhigh $0.25 / max $0.50 | max 档用 fal |
 
-## Structure
+## 结构
 
 ```
 image-forge/
-├── SKILL.md                      # Entry point (loaded when triggered)
-├── models.json                   # Model registry (models x channels x params x prices)
-├── providers/                    # Channel implementations (fal / replicate / contract)
+├── SKILL.md
+├── models.json                     # registry v2
+├── providers/                      # fal.mjs（队列）/ replicate.mjs（predictions）
 ├── reference/
-│   ├── decision-tree.md          # Requirement → params mapping rules
-│   ├── endpoints.md              # Per-endpoint parameter matrix + onboarding guide
-│   ├── lessons.md                # Paid-for lessons: prompt/edit/channel pitfalls
-│   └── quality-and-budget.md     # Validation checklist + cost decision tree
+│   ├── channels.md                 # 双通道选型（价格/独有能力/字段名对照）
+│   ├── params.md                   # 参数总表（生成物）
+│   ├── fal-endpoint-schemas.json   # fal OpenAPI 存档
+│   ├── replicate-schemas.json      # Replicate 公开页 schema+价格（免 token 采集）
+│   ├── decision-tree.md / prompting.md / lessons.md / quality-and-budget.md
 └── scripts/
-    ├── gen-image.js              # T2I / editing CLI (zero deps)
-    ├── cutout.js                 # Flood-fill cutout (zero deps)
-    └── budget.mjs                # Spend report / budget control
+    ├── gen-image.mjs               # 生图/编辑 CLI
+    ├── cutout.mjs / budget.mjs
+    ├── harvest-replicate.mjs       # Replicate 采集/漂移检查
+    node scripts/harvest-fal.mjs --check                        # fal schema/价格漂移检查（免 token）
+    node scripts/sync-registry.mjs                             # 采集结果同步回 registry
+    └── gen-params-doc.mjs          # 由 registry 生成 params.md
 ```
 
-## Companion skill
+## 校验与漂移
 
-**[photo-retouch](https://github.com/x-rush/photo-retouch)** — portrait-retouching methodology pack built on image-forge: exhaustive pre-flight worksheet, three edit classes (correction / re-imagination / expansion), 8-point identity-anchor checklist, professional color-grading playbook, and an element keep/remove judgment framework.
+```bash
+node scripts/verify.mjs                                     # registry↔schema + 全操作 dry-run + 文档卫生
+node scripts/gen-params-doc.mjs                             # 注册表 -> params.md
+node scripts/harvest-replicate.mjs --check reference/replicate-schemas.json   # 漂移检查
+```
 
-## Notes
+## 说明
 
-- Prices are estimates logged per generation; gateway billing pages are authoritative.
-- `background: transparent` is supported by GPT-Image-2.5 endpoints only; GPT-Image-2 rejects it (verified). The universal route is white-background generation + `cutout.js`.
-- Key security: `FAL_KEY` / `REPLICATE_API_TOKEN` live only in environment variables. If leaked, rotate at the provider console.
-
-## License
-
-MIT
+- 价格是估算（fal 按图、Replicate 按 quality/resolution 档），实际以控制台 Billing 为准。
+- `background: transparent`：gpt2 两通道均不支持（fal 会静默忽略、replicate 枚举无 transparent）；透明底走白底生成 + `cutout.mjs`。
+- 密钥安全：只放环境变量或被 gitignore 的 token 文件；泄露请立即轮换。
+- License: MIT

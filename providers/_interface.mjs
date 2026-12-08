@@ -1,26 +1,27 @@
 #!/usr/bin/env node
 /**
- * Provider 接口约定（image-forge 内部文档）
+ * Provider 契约 v2（image-forge 内部文档）
  *
- * 每个 provider 文件必须导出一个 async 函数：
+ * 传输层只负责"把调用方组好的请求发出去、把结果收回来"；端点/参数/价格/输入映射全部在 models.json。
  *
- *   generate({ model, endpoint, isEdit, prompt, imageUris, params, apiKey, onLog }) → { images: [{url?, b64_json?}] }
+ * fal:
+ *   generate({ endpoint, body, apiKey, timeoutMs, onLog }) → { images:[{url|b64_json}], request_id }
+ *   resume({ request_id, endpoint, apiKey, timeoutMs, onLog })
+ *   authHint()
  *
- * 参数：
- *   model      — models.json 里的别名（如 "nb21"）
- *   endpoint   — 解析后的完整端点/slug（编辑任务已换成 edit_endpoint）
- *   isEdit     — 是否编辑模式
- *   prompt     — 用户提示词
- *   imageUris  — 编辑模式的输入图 data URI 数组
- *   params     — 已按注册表 params 枚举校验过的请求参数（provider 只管通道协议，不管语义）
- *   apiKey     — 该 provider 的 auth_env 环境变量值（gen-image.mjs 读好传入）
- *   onLog(msg) — 进度日志回调（轮询状态等）
+ * replicate:
+ *   generate({ slug, official, version, input, apiKey, timeoutMs, onLog }) → { images:[{url}], prediction_id, metrics }
+ *   resume({ prediction_id, apiKey, timeoutMs, onLog })
+ *   cancel(prediction_id, apiKey)
+ *   uploadFile({ path, mime, apiKey }) → url|null   （>256KB 文件可选；失败由调用方回退 data URI）
+ *   resolveToken() / authHint()
  *
- * 返回：{ images } 数组元素含 url 或 b64_json（下载/落盘由 gen-image.mjs 统一处理）
+ * 错误约定（CLI 的 failover 依赖它）：
+ *   e.phase = 'submit' | 'poll'
+ *   e.status = HTTP 状态（0 表示超时/网络）
+ *   e.retryable = true 仅当 phase==='submit'（此时未扣费，可切通道）
+ *   拿到任务 id 之后的失败必须 retryable=false，只能 --resume
  *
- * 错误：失败时 throw Error（gen-image.mjs 统一捕获、打印、exit 2）。
- * 计费：provider 不记账——gen-image.mjs 按 models.json 单价统一写 gen-log.jsonl。
- *
- * 新增 provider：复制 _template.mjs，实现 generate()，在 models.json providers 段登记 auth_env。
+ * 新增 provider：实现 generate/resume，并在 models.json providers 段登记 kind/auth_env/auth_file/priority。
  */
-export const PROVIDER_CONTRACT = true;
+export const PROVIDER_CONTRACT_VERSION = 2;

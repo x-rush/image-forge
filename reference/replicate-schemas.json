@@ -1,0 +1,2516 @@
+{
+ "generated_at": "2026-11-26T03:46:10.800Z",
+ "source": "replicate.com model pages (embedded JSON, no API token)",
+ "models": {
+  "google/nano-banana-2.1": {
+   "official": true,
+   "version": "1a60fc9617df7dcfddf849b5a9a11160d8629dbf3ee02dcaae2ac84d14a3b8d6",
+   "version_created_at": "2026-11-18T02:32:59.207320Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "A text description of the image you want to generate",
+      "x_order": 0
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "1K",
+       "2K",
+       "4K"
+      ],
+      "default": "1K",
+      "title": "resolution",
+      "desc": "Resolution of the generated image. Higher resolutions take longer to generate.",
+      "x_order": 3
+     },
+     "image_input": {
+      "type": "array",
+      "default": [],
+      "title": "Image Input",
+      "desc": "Input images to transform or use as reference (supports up to 14 images)",
+      "x_order": 1
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "enum": [
+       "match_input_image",
+       "1:1",
+       "1:4",
+       "1:8",
+       "2:3",
+       "3:2",
+       "3:4",
+       "4:1",
+       "4:3",
+       "4:5",
+       "5:4",
+       "8:1",
+       "9:16",
+       "16:9",
+       "21:9"
+      ],
+      "default": "match_input_image",
+      "title": "aspect_ratio",
+      "desc": "Aspect ratio of the generated image",
+      "x_order": 2
+     },
+     "image_search": {
+      "type": "boolean",
+      "default": false,
+      "title": "Image Search",
+      "desc": "Use Google Image Search grounding to find web images as visual context for generation. When enabled, web search is also used automatically.",
+      "x_order": 5
+     },
+     "google_search": {
+      "type": "boolean",
+      "default": false,
+      "title": "Google Search",
+      "desc": "Use Google Web Search grounding to generate images based on real-time information (e.g. weather, sports scores, recent events).",
+      "x_order": 4
+     },
+     "output_format": {
+      "type": "string",
+      "enum": [
+       "jpg",
+       "png"
+      ],
+      "default": "jpg",
+      "title": "output_format",
+      "desc": "Format of the output image",
+      "x_order": 6
+     }
+    },
+    "output": {
+     "type": "string",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "1K",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "1K"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 29 images for $1",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.0336",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "2K",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "2K"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 19 images for $1",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.0504",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "4K",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "4K"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 88 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.1134",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    }
+   ],
+   "page_url": "https://replicate.com/google/nano-banana-2.1"
+  },
+  "xai/grok-imagine-image": {
+   "official": true,
+   "version": "6de698b180e9c4c88279add987557089db98e9af028c58670fd741d983f37964",
+   "version_created_at": "2026-11-10T21:00:50.778466Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Image",
+      "desc": "Input image for editing. When provided, the model edits this image based on the prompt. Supports jpg, jpeg, png, webp.",
+      "x_order": 1
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "Text prompt for image generation or editing",
+      "x_order": 0
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "enum": [
+       "1:1",
+       "16:9",
+       "9:16",
+       "4:3",
+       "3:4",
+       "3:2",
+       "2:3",
+       "2:1",
+       "1:2",
+       "19.5:9",
+       "9:19.5",
+       "20:9",
+       "9:20",
+       "auto"
+      ],
+      "default": "1:1",
+      "title": "aspect_ratio",
+      "desc": "Aspect ratio of the generated image. Ignored when editing an image.",
+      "x_order": 2
+     }
+    },
+    "output": {
+     "type": "string",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 50 images for $1",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.02",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    }
+   ],
+   "page_url": "https://replicate.com/xai/grok-imagine-image"
+  },
+  "openai/gpt-image-2": {
+   "official": true,
+   "version": "908bcfa2e19156493c75034accef381f9ee16915304953b011b583be8e2db51a",
+   "version_created_at": "2026-11-17T20:44:50.383444Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "A text description of the desired image",
+      "x_order": 0
+     },
+     "quality": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "auto"
+      ],
+      "default": "auto",
+      "title": "quality",
+      "desc": "The quality of the generated image",
+      "x_order": 5
+     },
+     "background": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "opaque"
+      ],
+      "default": "auto",
+      "title": "background",
+      "desc": "Set whether the background is opaque or choose automatically. GPT Image 2 does not support transparent backgrounds.",
+      "x_order": 6
+     },
+     "moderation": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "low"
+      ],
+      "default": "auto",
+      "title": "moderation",
+      "desc": "Content moderation level",
+      "x_order": 9
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "enum": [
+       "1:1",
+       "3:2",
+       "2:3",
+       "4:3",
+       "3:4",
+       "16:9",
+       "9:16",
+       "auto",
+       "1024x1024",
+       "1536x1024",
+       "1024x1536",
+       "1536x1152",
+       "1152x1536",
+       "2048x2048",
+       "2048x1152",
+       "1152x2048",
+       "3840x2160",
+       "2160x3840"
+      ],
+      "default": "1:1",
+      "title": "aspect_ratio",
+      "desc": "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results.",
+      "x_order": 2
+     },
+     "input_images": {
+      "type": "array",
+      "title": "Input Images",
+      "desc": "A list of images to use as input for the generation",
+      "x_order": 3
+     },
+     "output_format": {
+      "type": "string",
+      "enum": [
+       "png",
+       "jpeg",
+       "webp"
+      ],
+      "default": "webp",
+      "title": "output_format",
+      "desc": "Output format",
+      "x_order": 8
+     },
+     "openai_api_key": {
+      "type": "string",
+      "format": "password",
+      "title": "Openai Api Key",
+      "desc": "Your OpenAI API key (optional - uses proxy if not provided)",
+      "x_order": 1
+     },
+     "number_of_images": {
+      "type": "integer",
+      "default": 1,
+      "title": "Number Of Images",
+      "desc": "Number of images to generate (1-10)",
+      "x_order": 4
+     },
+     "output_compression": {
+      "type": "integer",
+      "default": 90,
+      "title": "Output Compression",
+      "desc": "Compression level (0-100%)",
+      "x_order": 7
+     }
+    },
+    "output": {
+     "type": "array",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "auto",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "auto"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 78 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.128",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "low",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "low"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 83 images for $1",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.012",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "medium",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "medium"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 21 images for $1",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.047",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "high",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "high"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 78 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.128",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    }
+   ],
+   "page_url": "https://replicate.com/openai/gpt-image-2"
+  },
+  "openai/gpt-image-2.5-flare": {
+   "official": true,
+   "version": "bfe5f11ec7a9a0fb942832d486c853276bee3a67cee89b26238a70dac8cb7396",
+   "version_created_at": "2026-11-17T21:14:37.058789Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "A text description of the desired image",
+      "x_order": 0
+     },
+     "quality": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max",
+       "auto"
+      ],
+      "default": "auto",
+      "title": "quality",
+      "desc": "The quality of the generated image. Higher quality takes longer and costs more.",
+      "x_order": 5
+     },
+     "background": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "transparent",
+       "opaque"
+      ],
+      "default": "auto",
+      "title": "background",
+      "desc": "Set whether the background is transparent or opaque or choose automatically",
+      "x_order": 6
+     },
+     "moderation": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "low"
+      ],
+      "default": "auto",
+      "title": "moderation",
+      "desc": "Content moderation level",
+      "x_order": 9
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "enum": [
+       "1:1",
+       "3:2",
+       "2:3",
+       "4:3",
+       "3:4",
+       "16:9",
+       "9:16",
+       "auto",
+       "1024x1024",
+       "1536x1024",
+       "1024x1536",
+       "1536x1152",
+       "1152x1536",
+       "2048x2048",
+       "2048x1152",
+       "1152x2048",
+       "3840x2160",
+       "2160x3840"
+      ],
+      "default": "1:1",
+      "title": "aspect_ratio",
+      "desc": "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results.",
+      "x_order": 2
+     },
+     "input_images": {
+      "type": "array",
+      "title": "Input Images",
+      "desc": "A list of images to use as input for the generation",
+      "x_order": 3
+     },
+     "output_format": {
+      "type": "string",
+      "enum": [
+       "png",
+       "jpeg",
+       "webp"
+      ],
+      "default": "webp",
+      "title": "output_format",
+      "desc": "Output format",
+      "x_order": 8
+     },
+     "openai_api_key": {
+      "type": "string",
+      "format": "password",
+      "title": "Openai Api Key",
+      "desc": "Your OpenAI API key (optional - uses proxy if not provided)",
+      "x_order": 1
+     },
+     "number_of_images": {
+      "type": "integer",
+      "default": 1,
+      "title": "Number Of Images",
+      "desc": "Number of images to generate (1-10)",
+      "x_order": 4
+     },
+     "output_compression": {
+      "type": "integer",
+      "default": 90,
+      "title": "Output Compression",
+      "desc": "Compression level (0-100%)",
+      "x_order": 7
+     }
+    },
+    "output": {
+     "type": "array",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "auto",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "auto"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 40 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.25",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "low",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "low"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 83 images for $1",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.012",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "medium",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "medium"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 21 images for $1",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.047",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "high",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "high"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 78 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.128",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "xhigh",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "xhigh"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 40 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.25",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "max",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "max"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 20 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.50",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    }
+   ],
+   "page_url": "https://replicate.com/openai/gpt-image-2.5-flare"
+  },
+  "openai/gpt-image-2.5-sunburst": {
+   "official": true,
+   "version": "c7b768f703b5ade12bee51d70e34c98c215b7f713b2e770af1a843b68c64dd81",
+   "version_created_at": "2026-11-17T21:14:12.306905Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "A text description of the desired image",
+      "x_order": 0
+     },
+     "quality": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "xhigh",
+       "max",
+       "auto"
+      ],
+      "default": "auto",
+      "title": "quality",
+      "desc": "The quality of the generated image. Higher quality takes longer and costs more.",
+      "x_order": 5
+     },
+     "background": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "transparent",
+       "opaque"
+      ],
+      "default": "auto",
+      "title": "background",
+      "desc": "Set whether the background is transparent or opaque or choose automatically",
+      "x_order": 6
+     },
+     "moderation": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "low"
+      ],
+      "default": "auto",
+      "title": "moderation",
+      "desc": "Content moderation level",
+      "x_order": 9
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "enum": [
+       "1:1",
+       "3:2",
+       "2:3",
+       "4:3",
+       "3:4",
+       "16:9",
+       "9:16",
+       "auto",
+       "1024x1024",
+       "1536x1024",
+       "1024x1536",
+       "1536x1152",
+       "1152x1536",
+       "2048x2048",
+       "2048x1152",
+       "1152x2048",
+       "3840x2160",
+       "2160x3840"
+      ],
+      "default": "1:1",
+      "title": "aspect_ratio",
+      "desc": "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results.",
+      "x_order": 2
+     },
+     "input_images": {
+      "type": "array",
+      "title": "Input Images",
+      "desc": "A list of images to use as input for the generation",
+      "x_order": 3
+     },
+     "output_format": {
+      "type": "string",
+      "enum": [
+       "png",
+       "jpeg",
+       "webp"
+      ],
+      "default": "webp",
+      "title": "output_format",
+      "desc": "Output format",
+      "x_order": 8
+     },
+     "openai_api_key": {
+      "type": "string",
+      "format": "password",
+      "title": "Openai Api Key",
+      "desc": "Your OpenAI API key (optional - uses proxy if not provided)",
+      "x_order": 1
+     },
+     "number_of_images": {
+      "type": "integer",
+      "default": 1,
+      "title": "Number Of Images",
+      "desc": "Number of images to generate (1-10)",
+      "x_order": 4
+     },
+     "output_compression": {
+      "type": "integer",
+      "default": 90,
+      "title": "Output Compression",
+      "desc": "Compression level (0-100%)",
+      "x_order": 7
+     }
+    },
+    "output": {
+     "type": "array",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "auto",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "auto"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 40 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.25",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "low",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "low"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 83 images for $1",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.012",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "medium",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "medium"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 21 images for $1",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.047",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "high",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "high"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 78 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.128",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "xhigh",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "xhigh"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 40 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.25",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "max",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "max"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 20 images for $10",
+       "metric": "image_output_count",
+       "metric_display": "output image",
+       "price": "$0.50",
+       "title": "per output image",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    }
+   ],
+   "page_url": "https://replicate.com/openai/gpt-image-2.5-sunburst"
+  },
+  "alibaba/wan-3": {
+   "official": true,
+   "version": "1c28d80fee91e8e91f5e586595d7447633fc8493ed59267b76521b12eec02c59",
+   "version_created_at": "2026-11-10T20:41:37.234673Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "seed": {
+      "type": "integer",
+      "title": "Seed",
+      "desc": "Random seed for reproducible generation. Range: 0-2147483647",
+      "x_order": 7
+     },
+     "image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Image",
+      "desc": "Optional first-frame image to animate into a video (jpg/png/bmp/webp, ≤10MB). When provided, the video is generated from this image guided by the prompt.",
+      "x_order": 1
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "Text prompt for video generation",
+      "x_order": 0
+     },
+     "duration": {
+      "type": "integer",
+      "default": 5,
+      "title": "Duration",
+      "desc": "Duration of the generated video in seconds",
+      "x_order": 5
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "480p",
+       "720p",
+       "1080p"
+      ],
+      "default": "1080p",
+      "title": "resolution",
+      "desc": "Output video resolution",
+      "x_order": 3
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "enum": [
+       "adaptive",
+       "16:9",
+       "9:16",
+       "1:1",
+       "4:3",
+       "3:4"
+      ],
+      "default": "adaptive",
+      "title": "aspect_ratio",
+      "desc": "Aspect ratio of the generated video. 'adaptive' lets the model choose the best ratio for the prompt. Ignored when an image is provided (the input image's aspect ratio is used).",
+      "x_order": 4
+     },
+     "negative_prompt": {
+      "type": "string",
+      "default": "",
+      "title": "Negative Prompt",
+      "desc": "Negative prompt — describes content that should not appear in the video",
+      "x_order": 2
+     },
+     "enable_prompt_expansion": {
+      "type": "boolean",
+      "default": true,
+      "title": "Enable Prompt Expansion",
+      "desc": "Automatically expand and optimize the prompt for better results. Improves quality for short prompts but increases latency.",
+      "x_order": 6
+     }
+    },
+    "output": {
+     "type": "string",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "480p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "480p"
+      }
+     ],
+     "description": "480p resolution",
+     "prices": [
+      {
+       "description": "or around 28 seconds for $1",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.035",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": "480p"
+    },
+    {
+     "criteria": [
+      {
+       "description": "720p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "720p"
+      }
+     ],
+     "description": "720p resolution",
+     "prices": [
+      {
+       "description": "or around 14 seconds for $1",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.07",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": "720p"
+    },
+    {
+     "criteria": [
+      {
+       "description": "1080p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "1080p"
+      }
+     ],
+     "description": "1080p resolution",
+     "prices": [
+      {
+       "description": "or around 71 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.14",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": "1080p"
+    }
+   ],
+   "page_url": "https://replicate.com/alibaba/wan-3"
+  },
+  "bytedance/seedance-2.0": {
+   "official": true,
+   "version": "3aac545a30d1595eaeaf2554fc3e735b76bfba2b536c0dceab9c8cfd94bb328d",
+   "version_created_at": "2026-11-10T20:54:51.121278Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "seed": {
+      "type": "integer",
+      "title": "Seed",
+      "desc": "Random seed. Set for reproducible generation.",
+      "x_order": 10
+     },
+     "image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Image",
+      "desc": "Input image for image-to-video generation (first frame). Cannot be combined with reference images.",
+      "x_order": 1
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "Text prompt for video generation. Maximum 4000 characters. BytePlus recommends keeping prompts under 600 English words for best results.",
+      "x_order": 0
+     },
+     "duration": {
+      "type": "integer",
+      "default": 5,
+      "title": "Duration",
+      "desc": "Video duration in seconds. Set to -1 for intelligent duration (model picks the best length).",
+      "x_order": 6
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "480p",
+       "720p",
+       "1080p",
+       "4k"
+      ],
+      "default": "720p",
+      "title": "resolution",
+      "desc": "Video resolution. 4K outputs 10-bit H.265/HEVC at high bitrate.",
+      "x_order": 7
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "enum": [
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16",
+       "21:9",
+       "9:21",
+       "adaptive"
+      ],
+      "default": "16:9",
+      "title": "aspect_ratio",
+      "desc": "Video aspect ratio. Set to 'adaptive' to let the model choose the best ratio based on inputs.",
+      "x_order": 8
+     },
+     "generate_audio": {
+      "type": "boolean",
+      "default": true,
+      "title": "Generate Audio",
+      "desc": "Generate synchronized audio with the video, including dialogue (use double quotes in prompt), sound effects, and background music.",
+      "x_order": 9
+     },
+     "last_frame_image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Last Frame Image",
+      "desc": "Input image for last frame generation. Only works if a first frame image is also provided. Cannot be combined with reference images.",
+      "x_order": 2
+     },
+     "reference_audios": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Audios",
+      "desc": "Reference audio files (up to 3, total duration max 15s) for audio-driven generation and lip-sync. Requires at least one reference image or video. Reference them in your prompt as [Audio1], [Audio2], etc.",
+      "x_order": 5
+     },
+     "reference_images": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Images",
+      "desc": "Reference images (up to 9) for character consistency, style guidance, and scene composition. Cannot be used together with first/last frame images. You can reference them in your prompt as [Image1], [Image2], etc.",
+      "x_order": 3
+     },
+     "reference_videos": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Videos",
+      "desc": "Reference videos (up to 3, total duration max 15s) for motion transfer, style reference, and editing. Reference them in your prompt as [Video1], [Video2], etc.",
+      "x_order": 4
+     }
+    },
+    "output": {
+     "type": "string",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "video_in"
+      },
+      {
+       "description": "480p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "480p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 10 seconds for $1",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.10",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "non_video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "non_video_in"
+      },
+      {
+       "description": "480p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "480p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 12 seconds for $1",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.08",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "video_in"
+      },
+      {
+       "description": "720p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "720p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 45 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.22",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "non_video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "non_video_in"
+      },
+      {
+       "description": "720p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "720p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 55 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.18",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "video_in"
+      },
+      {
+       "description": "1080p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "1080p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 18 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.55",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "non_video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "non_video_in"
+      },
+      {
+       "description": "1080p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "1080p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 22 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.45",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "video_in"
+      },
+      {
+       "description": "4k",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "4k"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 80 seconds for $100",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$1.25",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "non_video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "non_video_in"
+      },
+      {
+       "description": "4k",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "4k"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 10 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$1",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    }
+   ],
+   "page_url": "https://replicate.com/bytedance/seedance-2.0"
+  },
+  "bytedance/seedance-2.5": {
+   "official": true,
+   "version": "af5c76c3b9ebbfaed75d75471507c46c3f889e1581e149bce208af5196c3fe5e",
+   "version_created_at": "2026-11-10T20:53:28.515316Z",
+   "input": {
+    "required": [],
+    "properties": {
+     "seed": {
+      "type": "integer",
+      "title": "Seed",
+      "desc": "Random seed. Set for reproducible generation. Reproducibility is not guaranteed.",
+      "x_order": 12
+     },
+     "image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Image",
+      "desc": "First-frame image for image-to-video or first/last-frame generation. Cannot be combined with reference images, videos, or audios.",
+      "x_order": 1
+     },
+     "prompt": {
+      "type": "string",
+      "default": "",
+      "title": "Prompt",
+      "desc": "Text prompt for video generation. Optional when a media input (image, reference images/videos/audios) is supplied. Seedance 2.5 works best with detailed, structured 'production brief' style prompts.",
+      "x_order": 0
+     },
+     "duration": {
+      "type": "integer",
+      "default": 5,
+      "title": "Duration",
+      "desc": "Video duration in seconds. Set to -1 for intelligent duration (the model picks the best length). Editing mode requires -1.",
+      "x_order": 6
+     },
+     "watermark": {
+      "type": "boolean",
+      "default": false,
+      "title": "Watermark",
+      "desc": "Add a watermark to the generated video.",
+      "x_order": 10
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "480p",
+       "720p"
+      ],
+      "default": "720p",
+      "title": "resolution",
+      "desc": "Video resolution.",
+      "x_order": 7
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "enum": [
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16",
+       "21:9",
+       "adaptive"
+      ],
+      "default": "16:9",
+      "title": "aspect_ratio",
+      "desc": "Video aspect ratio. Set to 'adaptive' to let the model choose the best ratio based on inputs. First/last-frame, editing, and extension modes require 'adaptive'.",
+      "x_order": 8
+     },
+     "output_format": {
+      "type": "string",
+      "enum": [
+       "mp4",
+       "mov"
+      ],
+      "default": "mp4",
+      "title": "output_format",
+      "desc": "Output video container format.",
+      "x_order": 11
+     },
+     "generate_audio": {
+      "type": "boolean",
+      "default": true,
+      "title": "Generate Audio",
+      "desc": "Generate synchronized audio with the video, including dialogue (use double quotes in prompt), sound effects, and background music.",
+      "x_order": 9
+     },
+     "last_frame_image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Last Frame Image",
+      "desc": "Last-frame image. Requires a first-frame image. Cannot be combined with reference images, videos, or audios.",
+      "x_order": 2
+     },
+     "reference_audios": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Audios",
+      "desc": "Reference audio files (up to 10, combined duration max 30s) for audio-driven generation and lip-sync. Requires at least one reference image or video. Reference them in your prompt as [Audio1], [Audio2], etc.",
+      "x_order": 5
+     },
+     "reference_images": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Images",
+      "desc": "Reference images (up to 30) for character consistency, style guidance, and scene composition. Cannot be combined with first/last frame images. Reference them in your prompt as [Image1], [Image2], etc.",
+      "x_order": 3
+     },
+     "reference_videos": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Videos",
+      "desc": "Reference videos (up to 10, combined duration max 30s) for motion transfer, style reference, editing, and extension. Reference them in your prompt as [Video1], [Video2], etc.",
+      "x_order": 4
+     }
+    },
+    "output": {
+     "type": "string",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "non_video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "non_video_in"
+      },
+      {
+       "description": "480p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "480p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 97 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.1028",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "video_in"
+      },
+      {
+       "description": "480p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "480p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 23 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.4304",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "non_video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "non_video_in"
+      },
+      {
+       "description": "720p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "720p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 43 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.2312",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "video_in",
+       "subtype": "string",
+       "title": "model variant",
+       "type": "equals",
+       "value": "video_in"
+      },
+      {
+       "description": "720p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "720p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 10 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.9676",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    }
+   ],
+   "page_url": "https://replicate.com/bytedance/seedance-2.5"
+  },
+  "minimax/h3": {
+   "official": true,
+   "version": "381ac8311af9a1d3c018916d972e5c29c77557b30029dae25d7da594ce6f6721",
+   "version_created_at": "2026-11-10T20:44:33.624492Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "ratio": {
+      "type": "string",
+      "enum": [
+       "adaptive",
+       "21:9",
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16"
+      ],
+      "default": "16:9",
+      "title": "ratio",
+      "desc": "Output aspect ratio. Required for text-to-video; adaptive for image-to-video.",
+      "x_order": 8
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "Text prompt for generation",
+      "x_order": 0
+     },
+     "duration": {
+      "type": "integer",
+      "enum": [
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ],
+      "default": 5,
+      "title": "duration",
+      "desc": "Output duration in seconds.",
+      "x_order": 6
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "768P",
+       "2K"
+      ],
+      "default": "2K",
+      "title": "resolution",
+      "desc": "Output resolution.",
+      "x_order": 7
+     },
+     "last_frame_image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Last Frame Image",
+      "desc": "Last frame image for video generation. The final frame of the output video will match this image.",
+      "x_order": 2
+     },
+     "first_frame_image": {
+      "type": "string",
+      "format": "uri",
+      "title": "First Frame Image",
+      "desc": "First frame image for video generation. The output video will have the same aspect ratio as this image.",
+      "x_order": 1
+     },
+     "reference_audio_urls": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Audio Urls",
+      "desc": "Public URLs for up to 3 reference audio clips.",
+      "x_order": 5
+     },
+     "reference_image_urls": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Image Urls",
+      "desc": "Public URLs for up to 9 reference images.",
+      "x_order": 3
+     },
+     "reference_video_urls": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Video Urls",
+      "desc": "Public URLs for up to 3 reference videos, 15 seconds total. Reference video seconds are billed at the same rate as output seconds.",
+      "x_order": 4
+     }
+    },
+    "output": {
+     "type": "string",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "768P",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "768P"
+      }
+     ],
+     "description": "768P. Per second of output video and of reference video input",
+     "prices": [
+      {
+       "description": "or around 12 seconds for $1",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.08",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": "768P output"
+    },
+    {
+     "criteria": [
+      {
+       "description": "2K",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "2K"
+      }
+     ],
+     "description": "2K. Per second of output video and of reference video input",
+     "prices": [
+      {
+       "description": "or around 76 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.13",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": "2K output"
+    }
+   ],
+   "page_url": "https://replicate.com/minimax/h3"
+  },
+  "minimax/h3-highspeed": {
+   "official": true,
+   "version": "6ff777ba95f8d9810d8aeaa1db3f10aa8f18bc9a55fecdc587dd98b3eb6f521e",
+   "version_created_at": "2026-11-10T20:41:09.467132Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "ratio": {
+      "type": "string",
+      "enum": [
+       "adaptive",
+       "21:9",
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16"
+      ],
+      "default": "16:9",
+      "title": "ratio",
+      "desc": "Output aspect ratio. Required for text-to-video; adaptive for image-to-video.",
+      "x_order": 7
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "Text prompt for generation",
+      "x_order": 0
+     },
+     "duration": {
+      "type": "integer",
+      "enum": [
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ],
+      "default": 5,
+      "title": "duration",
+      "desc": "Output duration in seconds.",
+      "x_order": 6
+     },
+     "last_frame_image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Last Frame Image",
+      "desc": "Last frame image for video generation. The final frame of the output video will match this image.",
+      "x_order": 2
+     },
+     "first_frame_image": {
+      "type": "string",
+      "format": "uri",
+      "title": "First Frame Image",
+      "desc": "First frame image for video generation. The output video will have the same aspect ratio as this image.",
+      "x_order": 1
+     },
+     "reference_audio_urls": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Audio Urls",
+      "desc": "Public URLs for up to 3 reference audio clips.",
+      "x_order": 5
+     },
+     "reference_image_urls": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Image Urls",
+      "desc": "Public URLs for up to 9 reference images.",
+      "x_order": 3
+     },
+     "reference_video_urls": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Video Urls",
+      "desc": "Public URLs for up to 3 reference videos, 15 seconds total. Reference video seconds are billed at the same rate as output seconds.",
+      "x_order": 4
+     }
+    },
+    "output": {
+     "type": "string",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [],
+     "description": "768P. Per second of output video and of reference video input",
+     "prices": [
+      {
+       "description": "or around 33 seconds for $1",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.03",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": "768P output"
+    }
+   ],
+   "page_url": "https://replicate.com/minimax/h3-highspeed"
+  },
+  "minimax/h3-lite": {
+   "official": true,
+   "version": "b15c00d29db5239196ea028a205a955071877432a7dfa02fc576c0515bff4d7c",
+   "version_created_at": "2026-11-10T20:41:06.105947Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "ratio": {
+      "type": "string",
+      "enum": [
+       "21:9",
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16"
+      ],
+      "default": "16:9",
+      "title": "ratio",
+      "desc": "Output aspect ratio. Ignored for image-to-video, which uses the aspect ratio of the input image.",
+      "x_order": 8
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "Text prompt for generation",
+      "x_order": 0
+     },
+     "duration": {
+      "type": "integer",
+      "enum": [
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15
+      ],
+      "default": 5,
+      "title": "duration",
+      "desc": "Output duration in seconds.",
+      "x_order": 6
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "480P",
+       "768P"
+      ],
+      "default": "768P",
+      "title": "resolution",
+      "desc": "Output resolution.",
+      "x_order": 7
+     },
+     "last_frame_image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Last Frame Image",
+      "desc": "Last frame image for video generation. The final frame of the output video will match this image.",
+      "x_order": 2
+     },
+     "first_frame_image": {
+      "type": "string",
+      "format": "uri",
+      "title": "First Frame Image",
+      "desc": "First frame image for video generation. The output video will have the same aspect ratio as this image.",
+      "x_order": 1
+     },
+     "reference_audio_urls": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Audio Urls",
+      "desc": "Public URLs for up to 3 reference audio clips.",
+      "x_order": 5
+     },
+     "reference_image_urls": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Image Urls",
+      "desc": "Public URLs for up to 9 reference images.",
+      "x_order": 3
+     },
+     "reference_video_urls": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Video Urls",
+      "desc": "Public URLs for up to 3 reference videos, 15 seconds total. Reference video seconds are billed at the same rate as output seconds.",
+      "x_order": 4
+     }
+    },
+    "output": {
+     "type": "string",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "480P",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "480P"
+      }
+     ],
+     "description": "480P. Per second of output video and of reference video input",
+     "prices": [
+      {
+       "description": "or 80 seconds for $1",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.0125",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": "480P output"
+    },
+    {
+     "criteria": [
+      {
+       "description": "768P",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "768P"
+      }
+     ],
+     "description": "768P. Per second of output video and of reference video input",
+     "prices": [
+      {
+       "description": "or 50 seconds for $1",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.02",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": "768P output"
+    }
+   ],
+   "page_url": "https://replicate.com/minimax/h3-lite"
+  },
+  "google/gemini-omni-1.1": {
+   "official": true,
+   "version": "43e430db5ffb2c4b877c7c0fceceedaf99314614bc71e925bea976c7e297b7a8",
+   "version_created_at": "2026-11-12T00:50:50.930090Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Image",
+      "desc": "Starting image to animate into a video. When provided without \"\n            \"last_frame, the video is generated from this image.",
+      "x_order": 1
+     },
+     "video": {
+      "type": "string",
+      "format": "uri",
+      "title": "Video",
+      "desc": "An existing video to edit. Describe the change in the prompt \"\n            \"(e.g. 'make the sky stormy, keep everything else the same'). The model \"\n            \"applies the edit while preserving the rest of the video.",
+      "x_order": 4
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "Text prompt describing the video. Include details like scene, \"\n            \"camera movement, lighting, mood, and audio for best results. Put anything \"\n            \"you want to avoid in the prompt too (e.g. 'no dialogue').",
+      "x_order": 0
+     },
+     "last_frame": {
+      "type": "string",
+      "format": "uri",
+      "title": "Last Frame",
+      "desc": "Ending image. When provided together with image, the model \"\n            \"interpolates a smooth transition between the two frames.",
+      "x_order": 2
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "360p",
+       "720p",
+       "1080p",
+       "4k"
+      ],
+      "default": "720p",
+      "title": "resolution",
+      "desc": "Resolution of the generated video. 360p is a fast draft mode.",
+      "x_order": 6
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "enum": [
+       "16:9",
+       "9:16"
+      ],
+      "default": "16:9",
+      "title": "aspect_ratio",
+      "desc": "Video aspect ratio. Ignored when editing an existing video.",
+      "x_order": 5
+     },
+     "reference_images": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Images",
+      "desc": "Reference images that guide the subject and style of the video \"\n            \"(not used as literal frames). Use this to generate a video featuring \"\n            \"specific characters or objects.",
+      "x_order": 3
+     }
+    },
+    "output": {
+     "type": "string",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "360p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "360p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or 20 seconds for $1",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.05",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "720p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "720p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 66 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.15",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "1080p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "1080p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 43 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.23",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "4k",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "4k"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 22 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.45",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    }
+   ],
+   "page_url": "https://replicate.com/google/gemini-omni-1.1"
+  },
+  "google/gemini-omni-1.2-flash": {
+   "official": true,
+   "version": "3a15c5cc7839f12fcd0bb229f8d89ed5c5389a9bdfea0513aa5869dfc0ad87f7",
+   "version_created_at": "2026-11-12T00:52:20.478510Z",
+   "input": {
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "image": {
+      "type": "string",
+      "format": "uri",
+      "title": "Image",
+      "desc": "Starting image to animate",
+      "x_order": 1
+     },
+     "video": {
+      "type": "string",
+      "format": "uri",
+      "title": "Video",
+      "desc": "Video to edit, up to 15 seconds. Describe the change in the prompt",
+      "x_order": 4
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "desc": "Text prompt for video generation",
+      "x_order": 0
+     },
+     "duration": {
+      "type": "integer",
+      "default": 10,
+      "title": "Duration",
+      "desc": "Video duration in seconds. Ignored when editing a video",
+      "x_order": 5
+     },
+     "last_frame": {
+      "type": "string",
+      "format": "uri",
+      "title": "Last Frame",
+      "desc": "Ending image for interpolation. Requires image, up to 10 seconds",
+      "x_order": 2
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "360p",
+       "720p",
+       "1080p",
+       "4k"
+      ],
+      "default": "720p",
+      "title": "resolution",
+      "desc": "Resolution of the generated video. 1080p and 4k are upscaled",
+      "x_order": 7
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "enum": [
+       "16:9",
+       "9:16"
+      ],
+      "default": "16:9",
+      "title": "aspect_ratio",
+      "desc": "Video aspect ratio. Ignored when editing a video",
+      "x_order": 6
+     },
+     "reference_images": {
+      "type": "array",
+      "default": [],
+      "title": "Reference Images",
+      "desc": "Up to 6 images of characters, products, or styles to keep consistent",
+      "x_order": 3
+     }
+    },
+    "output": {
+     "type": "string",
+     "properties": null,
+     "anyOf": null
+    }
+   },
+   "pricing": [
+    {
+     "criteria": [
+      {
+       "description": "360p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "360p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 28 seconds for $1",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.035",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "720p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "720p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 95 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.105",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "1080p",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "1080p"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 64 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.155",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    },
+    {
+     "criteria": [
+      {
+       "description": "4k",
+       "subtype": "string",
+       "title": "target resolution",
+       "type": "equals",
+       "value": "4k"
+      }
+     ],
+     "description": null,
+     "prices": [
+      {
+       "description": "or around 32 seconds for $10",
+       "metric": "video_output_duration_seconds",
+       "metric_display": "second of output video",
+       "price": "$0.31",
+       "title": "per second of output video",
+       "type": "per-unit"
+      }
+     ],
+     "title": null
+    }
+   ],
+   "page_url": "https://replicate.com/google/gemini-omni-1.2-flash"
+  }
+ }
+}
