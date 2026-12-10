@@ -30,6 +30,8 @@ node $GEN --model nb21 --prompt "精修指令" --image in.jpg --out out.png
 node $GEN --model nb21 --provider replicate --prompt "..." --out cheap.png
 node $GEN --model flare --prompt "..." --quality max --param moderation=low --out final.png
 node $GEN --model gpt2 --prompt "..." --dry-run      # 只校验+估价，不提交
+node $GEN --cancel <request_id/prediction_id>            # 取消任务（fal/Replicate）
+node $GEN --resume <request_id/prediction_id>            # 零成本重取（自动反查通道/操作）
 node $GEN --report
 node ~/.agents/skills/image-forge/scripts/cutout.mjs --in x.png --out y.png
 node ~/.agents/skills/image-forge/scripts/budget.mjs --check

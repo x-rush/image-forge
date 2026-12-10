@@ -55,7 +55,11 @@ node $GEN --model flare --prompt "..." --quality max --param moderation=low --ou
 # 5) 预检：组装+校验+估价，不提交、不需要 key
 node $GEN --model gpt2 --prompt "带标题的海报" --size 1536x1024 --dry-run
 
-# 6) 抠图 / 预算 / 账单
+# 6) 取消 / 恢复（ID 可从账本自动反查 model/通道/操作；dry-run 下 --upload 不联网）
+node $GEN --cancel <request_id/prediction_id>
+node $GEN --resume <request_id/prediction_id> --out again.png
+
+# 7) 抠图 / 预算 / 账单
 node <skill>/scripts/cutout.mjs --in w.png --out t.png --preview 8bc34a
 node <skill>/scripts/gen-image.mjs --report && node <skill>/scripts/budget.mjs --check
 ```
@@ -77,7 +81,9 @@ node <skill>/scripts/gen-image.mjs --report && node <skill>/scripts/budget.mjs -
 - **编辑默认最小请求体**（prompt + 输入图）；确需其它参数（如 `--param quality=high`）才显式传。
 - 提示词：正向表述，禁止否定式；删除类用硬动词并配补全方案；面部瑕疵逐项枚举。详见 `prompting.md`。
 - 画幅看 EXIF 方向（脚本已处理 iPhone orientation）。
-- 通道失败：默认只在**提交阶段**（401/403/404/429/5xx/缺 key）自动切另一通道；**拿到任务 id 后不切**，用 `--resume` 防双扣。
+- 通道失败：默认只在**提交阶段**（401/402/403/404/429/5xx/缺 key）自动切另一通道；**拿到任务 id 后不切**，用 `--resume` 防双扣（resume/cancel 会自动从账本反查通道与操作）。
+- 取消：`--cancel <id>` 支持 fal request_id 与 Replicate prediction_id；已完成任务返回"已完成/不可取消"。
+- `--upload` 仅用于 Replicate（>1MB 输入图走 Files API）；`--timeout` 可调轮询上限（默认 600s）。
 - Replicate 输出 1 小时后失效：CLI 会立即下载并重试 3 次。
 
 ## 注册表与扩展

@@ -256,10 +256,13 @@ async function buildPlan({ model, op, channel, a }) {
     if (!opCfg.inputs?.images) usageDie(`操作 ${op} 不接受图片输入`);
     if (!opCfg.inputs.images.list && imageEntries.length > 1) usageDie(`该通道编辑只接受 1 张输入图（${opCfg.inputs.images.field}），收到 ${imageEntries.length}`);
   }
+  if (channel === 'fal' && a.upload) console.error('ℹ️ --upload 仅用于 Replicate 通道；fal 忽略该旗标');
   if (channel === 'replicate') {
     for (const ie of imageEntries) {
       if (ie.uri.length > 1_000_000) {
-        if (a.upload) {
+        if (a.upload && a.dryRun) {
+          console.error(`ℹ️ dry-run 跳过上传（${ie.path} 约 ${(ie.uri.length / 1024).toFixed(0)}KB data URI）`);
+        } else if (a.upload) {
           const { uploadFile } = await import(pathToFileURL(join(SKILL, 'providers', 'replicate.mjs')).href);
           const key = resolveKey('replicate');
           const url = key ? await uploadFile({ path: ie.path, mime: ie.mime, apiKey: key }) : null;
@@ -301,6 +304,15 @@ function resolveKey(channel) {
   return null;
 }
 function loadProvider(channel) { const file = { fal: 'fal', replicate: 'replicate' }[channel] ?? channel; return import(pathToFileURL(join(SKILL, 'providers', `${file}.mjs`)).href); }
+
+// ---------------- 账本反查 ----------------
+function findLogById(id) {
+  if (!id || !existsSync(LOG)) return null;
+  const rows = readFileSync(LOG, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  const hits = rows.filter((r) => r.task_id === id);
+  if (!hits.length) return null;
+  return hits.find((r) => (r.est_usd ?? 0) > 0) ?? hits.find((r) => !String(r.note ?? '').includes('resume')) ?? hits[hits.length - 1];
+}
 
 // ---------------- 预算 ----------------
 function budgetBlocked(est) {
@@ -386,14 +398,15 @@ function printHelp() {
   --param k=v                   任意端点参数（可重复；键名用 --list 查）
   --advanced-json <文件>         合并任意 JSON（仍按 schema 校验）
   --allow-unknown               放行规格外参数（危险，schema 会静默忽略）
-  --upload                      Replicate >1MB 输入图尝试 Files API 上传
+  --upload                      Replicate >1MB 输入图走 Files API 上传（dry-run 不联网）
 
 其他:
   --dry-run                     只组装+校验+估价，不提交、不需要 key
   --list [--describe 文本]       机器可读目录（模型×通道×操作×参数×价格）
   --report                       本机账本报表
   --resume <id>                  重取任务（fal request_id / replicate prediction_id；不重复扣费）
-  --cancel <id>                  取消 Replicate 预测
+  --cancel <id>                  取消任务（fal request_id / replicate prediction_id；ID 可从账本推断 model/通道/操作）
+  --timeout <秒>                 轮询超时（默认 600）
   --force                        忽略本地月预算拦截
 
 鉴权: fal → FAL_KEY；replicate → REPLICATE_API_TOKEN 或 providers/token.txt`);
@@ -440,12 +453,32 @@ if (a.list) { printCatalog(a.describe); process.exit(0); }
 if (a.report) { report(); process.exit(0); }
 
 async function main() {
+  // --resume/--cancel 时允许从账本反查 model/通道/操作（账本含 task_id）
+  if (a.resume || a.cancel) {
+    const rec = findLogById(a.resume ?? a.cancel);
+    if (rec) {
+      if (!a.model && rec.model) a.model = rec.model;
+      if (!a.provider && rec.channel) a.provider = rec.channel;
+      if (!a.op && rec.op) a.op = rec.op;
+    }
+  }
+  if (!a.model) usageDie('缺少 --model（或提供账本中存在的 task_id 以便 --resume/--cancel 自动推断）');
   const { model, op, primary, candidates } = resolveTargets(a);
   if (a.cancel) {
-    if (a.provider !== 'replicate' && primary !== 'replicate') usageDie('--cancel 仅支持 Replicate 预测（--provider replicate）');
-    const key = resolveKey('replicate'); if (!key) die(`缺少鉴权：${REG.providers.replicate.auth_env}`);
-    const provider = await loadProvider('replicate');
-    await provider.cancel(a.cancel, key); ok(`✅ 已请求取消 ${a.cancel}`); return;
+    const channel = a.provider ?? primary;
+    const chCfg = model.channels[channel];
+    if (!chCfg) usageDie(`模型 ${a.model} 未接入通道 ${channel}`);
+    const opKey = (a.op && chCfg.ops[a.op]) ? a.op : Object.keys(chCfg.ops)[0];
+    const oc = chCfg.ops[opKey];
+    const key = resolveKey(channel);
+    if (!key) die(`缺少鉴权：${authEnvText(channel)}`);
+    const provider = await loadProvider(channel);
+    const res = channel === 'fal'
+      ? await provider.cancel({ request_id: a.cancel, endpoint: oc.path, apiKey: key })
+      : await provider.cancel(a.cancel, key);
+    if (res?.already_completed) ok(`ℹ️ ${a.cancel} 已完成/不可取消（${channel}，HTTP ${res.status}）`);
+    else ok(`✅ 已请求取消 ${a.cancel}（${channel}:${opKey}）`);
+    return;
   }
   if (a.resume) {
     const plan = await buildPlan({ model, op, channel: primary, a });
@@ -506,6 +539,7 @@ async function finish({ result, files, t0 }, plan, a, started) {
   const primary = resolveTargets(a).primary;
   appendFileSync(LOG, JSON.stringify({
     ts: new Date().toISOString(), model: a.model, channel: plan.channel, op: plan.op, endpoint: plan.endpoint,
+    task_id: result?.request_id ?? result?.prediction_id ?? undefined,
     n, params: Object.fromEntries(Object.entries(plan.body).map(([k, v]) => [k, typeof v === 'string' && v.startsWith('data:') ? `<data ${v.length}b>` : v])), secs: +secs, kb: Math.round(files.reduce((s, f) => s + f.bytes.length, 0) / 1024),
     out: files.map((f) => f.file), est_usd: est, fallback_from: plan.channel !== primary ? primary : undefined,
   }) + '\n');
