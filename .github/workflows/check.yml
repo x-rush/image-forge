@@ -1,0 +1,32 @@
+name: check
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 3 * * 1'   # 每周一 03:00 UTC 漂移巡检（仅记录，不 fail）
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Install ffmpeg (fixtures/SSIM)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Offline verification (no API keys)
+        run: node scripts/verify.mjs
+      - name: Catalog drift report (advisory, needs network only)
+        if: always()
+        continue-on-error: true
+        run: node scripts/harvest-fal.mjs --check
+      - name: Replicate schema drift report (advisory)
+        if: always()
+        continue-on-error: true
+        run: node scripts/harvest-replicate.mjs --check
+
