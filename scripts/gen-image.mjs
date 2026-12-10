@@ -40,7 +40,7 @@ function parseArgs(argv) {
   const a = { model: null, prompt: null, images: [], out: null, n: 1, provider: null, op: null,
     params: {}, advanced: null, given: new Set(), dryRun: false, list: false, intent: false, describe: null,
     report: false, resume: null, cancel: null, fallback: true, allowUnknown: false, upload: false,
-    size: null, aspect: null, resolution: null, quality: null, format: null, background: null,
+    size: null, aspect: null, resolution: null, quality: null, format: null, background: null, mask: null,
     compression: null, seed: null, force: false, timeout: 600000 };
   const num = (v, name) => { const n = Number(v); if (!Number.isFinite(n)) usageDie(`--${name} 需要数字，收到 "${v}"`); return n; };
   for (let i = 0; i < argv.length; i++) {
@@ -49,6 +49,7 @@ function parseArgs(argv) {
     if (k === '--model') { a.model = next(); a.given.add('model'); }
     else if (k === '--prompt') a.prompt = next();
     else if (k === '--image') { const p = next(); a.images.push(p); a.given.add('image'); }
+    else if (k === '--mask') { a.mask = next(); a.given.add('mask'); }
     else if (k === '--out') a.out = next();
     else if (k === '--n') { a.n = num(next(), 'n'); a.given.add('n'); }
     else if (k === '--provider') { a.provider = next(); a.given.add('provider'); }
@@ -246,6 +247,14 @@ async function buildPlan({ model, op, channel, a }) {
   if (op === 'edit' && !a.images.length) usageDie('编辑操作需要 --image 输入图');
   if (!a.prompt && !a.resume) usageDie('缺少 --prompt');
   const { params } = applyFlagParams(a, spec);
+  // 遮罩（局部重绘）：端点参数名 mask_url；本地文件转 data URI，http(s) 原样透传
+  if (a.mask) {
+    const maskField = ['mask_url', 'mask'].find((k) => k in spec);
+    if (!maskField) usageDie(`该端点不支持 --mask（可用参数：${Object.keys(spec).join(', ')}）`);
+    const v = a.mask.startsWith('http://') || a.mask.startsWith('https://') ? a.mask : toDataUri(a.mask).uri;
+    params[maskField] = v;
+  }
+
   const label = channel === 'fal' ? opCfg.path : `${opCfg.slug}${opCfg.official === false ? ' @' + (opCfg.version || '?') : ''}`;
   validatePlan(params, spec, { label: `${channel}:${op} (${label})`, allowUnknown: a.allowUnknown });
 
@@ -385,6 +394,7 @@ function printHelp() {
   --model <${models.join('|')}>   模型别名
   --prompt "<文本>"              提示词（--resume 时可不填）
   --image <路径>                 编辑输入图（可重复；自动切到 edit 操作）
+  --mask <路径|URL>              局部重绘遮罩（仅支持 mask_url 的端点，如 gpt2/flare 的 fal edit；URL 原样透传）
 
 通道/操作:
   --provider <${Object.keys(REG.providers).join('|')}>  默认 ${REG.default_provider}；失败可按 --fallback 切通道
