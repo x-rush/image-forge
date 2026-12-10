@@ -69,3 +69,14 @@
 - **恢复**：`--resume <id>` 会先查 `gen-log.jsonl` 的 `task_id`，自动推断 model/通道/操作，零成本重取。
 - **上传**：`--upload` 仅对 Replicate 生效（>1MB 输入图走 Files API）；fal 忽略并提示；`--dry-run` 下不联网。
 - **超时**：`--timeout <秒>`（默认 600）。
+
+## 9. 局部重绘遮罩（--mask）
+
+```bash
+node scripts/gen-image.mjs --model gpt2 --prompt "把遮罩区域换成落地窗" \
+  --image photo.jpg --mask mask.png --out out.png      # 本地 PNG → data URI
+node scripts/gen-image.mjs --model flare --prompt "…" --image photo.jpg --mask https://…/m.png   # URL 原样透传
+```
+
+- 仅**支持 `mask_url` 参数的端点**可用（当前：`gpt2` / `flare` / `sunburst` 的 **fal edit**）；其它模型/通道会明确报"不支持 --mask"，不会静默丢弃。
+- Replicate 侧没有 mask 参数 → 需要局部重绘时请走 fal。

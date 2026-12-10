@@ -66,7 +66,16 @@ node scripts/gen-image.mjs --model nb21 --provider replicate --prompt "精修…
 
 ![rep edit](assets/04-rep-edit.jpg)
 
-## 5. 零成本操作
+## 5. 局部重绘（mask，仅 fal 的 gpt 系 edit 端点）
+
+```bash
+node scripts/gen-image.mjs --model gpt2 --prompt "把遮罩区域换成落地窗，其余保持不变" \
+  --image base.png --mask mask.png --out masked.png
+```
+
+`--mask` 接受本地图片（转 data URI）或 URL；不支持 mask 的端点会直接报错（Replicate 无 mask）。
+
+## 6. 零成本操作
 
 ```bash
 node scripts/gen-image.mjs --resume <prediction_id> --out again.png   # 自动反查通道/操作，est $0
