@@ -105,8 +105,11 @@ export async function resume({ prediction_id, apiKey, onLog = () => {}, timeoutM
 
 export async function cancel(prediction_id, apiKey) {
   const r = await fetch(`${BASE}/predictions/${encodeURIComponent(prediction_id)}/cancel`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` } });
-  if (!r.ok) throw new Error(`Replicate 取消失败 HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return r.json();
+  const text = await r.text();
+  if (r.status === 404) throw new Error(`prediction 不存在：${prediction_id}`);
+  if (r.status === 400 && /already (canceled|completed|finished)/i.test(text)) return { already_completed: true, status: r.status };
+  if (!r.ok) throw new Error(`Replicate 取消失败 HTTP ${r.status}: ${text.slice(0, 300)}`);
+  return { already_completed: false, status: r.status, body: safeJson(text) };
 }
 
 /** 大文件上传（官方 Files API；响应形态按 url/ urls.get 防御式解析，失败返回 null 由调用方回退 data URI） */

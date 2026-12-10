@@ -62,3 +62,10 @@
 - **CI/漂移**：`node scripts/harvest-fal.mjs --check` 可检测 path/required/参数集/价格文本变化；`sync-registry.mjs` 把存档同步回 registry（参数、schema 状态、价格档）。
 - **Replicate 错误码（已核对公开 OpenAPI）**：文档化响应为 400/404/413/500；429 见限流文档；**402 未文档化但按余额不足处理**。CLI 的 failover 对 401/402/403/404/429/5xx/网络超时（submit 阶段）切换；**413（payload too large）不切换**，用 `--upload` 或公网 URL 规避。
 - **failover 真实演练已通过（2026-12-07）**：无效 FAL_KEY + 有效 Replicate → fal 401 自动切 Replicate 成功，账本 `fallback_from=fal`，仅扣 $0.02。
+
+## 8. 任务控制与文件上传（2026-12-10）
+
+- **取消**：`--cancel <id>` 支持 fal `PUT <ns>/requests/<id>/cancel` 与 Replicate `POST /v1/predictions/<id>/cancel`；已完成任务返回"已完成/不可取消"（不报错）。
+- **恢复**：`--resume <id>` 会先查 `gen-log.jsonl` 的 `task_id`，自动推断 model/通道/操作，零成本重取。
+- **上传**：`--upload` 仅对 Replicate 生效（>1MB 输入图走 Files API）；fal 忽略并提示；`--dry-run` 下不联网。
+- **超时**：`--timeout <秒>`（默认 600）。

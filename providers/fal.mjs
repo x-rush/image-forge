@@ -91,3 +91,15 @@ export async function resume({ request_id, endpoint, apiKey, onLog = () => {}, t
 export function authHint() {
   return '设置环境变量 FAL_KEY（https://fal.ai/dashboard/keys）';
 }
+
+// 取消：PUT <ns>/requests/<id>/cancel（完成后回 400 ALREADY_COMPLETED，不算错误）
+export async function cancel({ request_id, endpoint, apiKey }) {
+  const ns = endpoint.split('/').slice(0, 2).join('/');
+  const url = `https://queue.fal.run/${ns}/requests/${encodeURIComponent(request_id)}/cancel`;
+  const r = await fetch(url, { method: 'PUT', headers: { Authorization: `Key ${apiKey}` }, signal: AbortSignal.timeout(20000) });
+  const text = await r.text();
+  if (r.status === 404) throw new Error(`request 不存在：${request_id}`);
+  if (r.status === 400 && /ALREADY_COMPLETED/i.test(text)) return { already_completed: true, status: r.status };
+  if (!r.ok) throw new Error(`fal 取消失败 HTTP ${r.status}: ${text.slice(0, 300)}`);
+  return { already_completed: false, status: r.status, body: safeJson(text) };
+}

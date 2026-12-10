@@ -37,3 +37,10 @@
 - 条件：`FAL_KEY` 置为无效值、`REPLICATE_API_TOKEN` 有效，走默认 fal 优先。
 - 结果：fal 提交 401 → 自动切换 Replicate（`xai/grok-imagine-image`）→ 11.1s 出图成功；账本记录 `channel=replicate`、`fallback_from=fal`，估算 $0.02。
 - 结论：**提交阶段失败的通道切换在真实 API 上成立且只扣一次费**；已拿到任务 id 后失败仍不切换（只 `--resume`）。
+
+## 追加：P1 任务控制 + dry-run 安全（2026-12-10）
+
+- **`--cancel` 双通道**：fal 已完成 request 返回 404（按"不存在"处理）；Replicate 已完成 prediction 取消请求被接受。取消 URL 构造已用真实 request id 验证（404 证明 URL 形状正确）。
+- **`--resume` 账本推断**：新生成的 Replicate 图片（`task_id` 已写入账本）在**不传 `--model/--provider/--op`** 时自动反查并按 `replicate:t2i` 重取成功（1.5s，est $0）。
+- **`--upload` + `--dry-run` 不再联网**：1.6MB 输入图 dry-run 打印"跳过上传"。
+- **`--timeout` 暴露到 help**；`--cancel` 帮助文案更新。
