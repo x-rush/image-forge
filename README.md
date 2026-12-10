@@ -71,6 +71,10 @@ image-forge/
     └── gen-params-doc.mjs          # 由 registry 生成 params.md
 ```
 
+## 示例
+
+`examples/` 是 2026-11-30 的真实运行记录（命令 + 实测墙钟/SSIM/估价 + 缩略图），可直接对照"精修走 fal、草稿走 Replicate"的选型结论。
+
 ## 校验与漂移
 
 ```bash
