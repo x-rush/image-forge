@@ -54,7 +54,8 @@ node ~/.agents/skills/image-forge/scripts/budget.mjs --check
 image-forge/
 ├── SKILL.md
 ├── models.json                     # registry v2
-├── providers/                      # fal.mjs（队列）/ replicate.mjs（predictions）
+├── providers/                      # fal.mjs / replicate.mjs（薄封装，传输实现在 lib/forge-core.mjs）
+├── lib/                            # vendored forge-core（sha256 锁；同步用 scripts/sync-core.mjs）
 ├── reference/
 │   ├── channels.md                 # 双通道选型（价格/独有能力/字段名对照）
 │   ├── params.md                   # 参数总表（生成物）
