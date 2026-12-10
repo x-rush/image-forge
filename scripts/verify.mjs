@@ -31,37 +31,21 @@ let fails = 0, checks = 0;
 const bad = (msg) => { fails++; console.error('✗ ' + msg); };
 const good = (msg) => { checks++; if (VERBOSE) console.log('✓ ' + msg); };
 
-// 1) 参数规格 ⊆ schema
-for (const [alias, m] of Object.entries(REG.models)) {
-  for (const [ch, cfg] of Object.entries(m.channels)) {
-    for (const [op, oc] of Object.entries(cfg.ops)) {
-      const inputFields = Object.values(oc.inputs ?? {}).map((x) => x.field);
-      if (ch === 'fal' && oc.schema?.status === 'archived') {
-        const e = Object.values(FAL).find((x) => x.path === (oc.schema.path ?? oc.path));
-        if (!e) bad(`${alias}/fal/${op}: schema 存档找不到 path ${oc.schema.path ?? oc.path}`);
-        else {
-          if (oc.schema.path && oc.schema.path !== oc.path) console.error(`⚠️ ${alias}/fal/${op}: 存档 path(${oc.schema.path}) 与调用 path(${oc.path}) 不同——参数规格按同族端点存档推断，建议重新 harvest 核实`);
-          for (const k of Object.keys(oc.params)) if (!(k in (e.properties ?? {}))) bad(`${alias}/fal/${op}: 参数 ${k} 不在 schema`);
-          for (const k of e.required ?? []) if (!inputFields.includes(k) && !(k in oc.params)) bad(`${alias}/fal/${op}: schema 必填 ${k} 既不是输入也不在参数表`);
-          good(`${alias}/fal/${op}: schema 一致`);
-        }
-      }
-      if (ch === 'replicate') {
-        const slug = oc.slug; const rm = REP[slug];
-        if (!rm || rm.error) bad(`${alias}/replicate/${op}: 采集数据缺失 ${slug}`);
-        else {
-          for (const k of Object.keys(oc.params)) if (!(k in rm.input.properties)) bad(`${alias}/replicate/${op}: 参数 ${k} 不在采集 schema`);
-          for (const k of rm.input.required ?? []) if (!inputFields.includes(k) && !(k in oc.params)) bad(`${alias}/replicate/${op}: 必填 ${k} 未覆盖`);
-          good(`${alias}/replicate/${op}: schema 一致`);
-        }
-      }
-      // 价格
-      const tiers = cfg.price?.tiers ?? [];
-      if (!tiers.length) bad(`${alias}/${ch}: 无价格档`);
-      for (const t of tiers) if (!Number.isFinite(t.usd)) bad(`${alias}/${ch}/${op}: 价格档非法 ${JSON.stringify(t)}`);
-    }
-  }
+// 1) vendored core 完整性 + registry↔schema 一致性（核心逻辑复用 lib/forge-core.mjs）
+import { createHash } from 'node:crypto';
+import { checkRegistryAgainstSchemas } from '../lib/forge-core.mjs';
+const CORE = join(ROOT, 'lib', 'forge-core.mjs');
+const LOCK = join(ROOT, 'lib', 'forge-core.sha256');
+if (!existsSync(CORE) || !existsSync(LOCK)) bad('缺少 lib/forge-core.mjs 或 sha256 锁（运行 scripts/sync-core.mjs）');
+else {
+  const sha = createHash('sha256').update(readFileSync(CORE)).digest('hex');
+  const lock = readFileSync(LOCK, 'utf8').trim();
+  if (sha !== lock) bad(`lib/forge-core.mjs 与 sha256 锁不一致（${sha.slice(0, 12)} ≠ ${lock.slice(0, 12)}）——运行 scripts/sync-core.mjs`);
+  else good('vendored forge-core sha256 一致');
 }
+const chk = checkRegistryAgainstSchemas({ REG, FAL, REP, modelsKey: 'models', label: 'image-forge' });
+for (const f of chk.fails) bad(f);
+if (!chk.fails.length) { checks += chk.checked; good(`registry ↔ schema ↔ 价格档一致（${chk.checked} 个操作）`); }
 
 // 2) dry-run 矩阵（不需要 key）
 function sample(opCfg, key) {

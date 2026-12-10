@@ -25,7 +25,7 @@ models.<alias>.channels.<ch>.price = { kind, tiers:[{criteria,usd}], multipliers
 
 ## schema 采集（2026-12-07 已闭环）
 
-- 新增 `scripts/harvest-fal.mjs`：匿名 GET `fal.ai/models/<endpoint>/api`，从内嵌 flight 数据提取**完整 OpenAPI**（desc 不截断）与 `pricingInfoOverride` 价格文本；**不需要 FAL_KEY**。
+- 新增 `scripts/harvest-fal.mjs`：匿名 GET `fal.ai/models/<endpoint>/api`，从内嵌 flight 数据提取**完整 OpenAPI**（desc 不截断）与 `pricingInfoOverride` 价格文本；**不需要 FAL_KEY**。抓取实现位于 vendored 共享层 `lib/forge-core.mjs`（`harvestFal`）。
 - 10/10 图像端点采集成功，包括此前 404 的 `google/nano-banana-2.1` 与 `openai/gpt-image-2`；`schema.status` 已从 `missing` 变为 `archived`。
 - `scripts/sync-registry.mjs` 将存档同步回 registry（参数规格 / required / schema 状态 / 价格档）。
 - 定期跑 `node scripts/harvest-fal.mjs --check` 做漂移检查。

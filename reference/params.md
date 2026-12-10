@@ -14,17 +14,17 @@
 
 | 参数 | 语义 | 规格 |
 |---|---|---|
-| `resolution` | 分辨率 | string<br>enum: "1K" / "2K" / "4K"<br>默认 "1K" |
-| `thinking_level` | 端点参数 | anyOf<br>默认 "medium" |
-| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
-| `system_prompt` | 端点参数 | string<br>默认 "" |
-| `enable_web_search` | 端点参数 | boolean<br>默认 false |
-| `limit_generations` | 端点参数 | boolean<br>默认 true |
-| `aspect_ratio` | 画幅 | anyOf<br>默认 "auto" |
-| `num_images` | 数量 | integer<br>默认 1 |
-| `sync_mode` | 端点参数 | boolean<br>默认 false |
 | `seed` | 种子 | anyOf |
+| `sync_mode` | 端点参数 | boolean<br>默认 false |
+| `aspect_ratio` | 画幅 | anyOf<br>默认 "auto" |
+| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
+| `resolution` | 分辨率 | string<br>enum: "1K" / "2K" / "4K"<br>默认 "1K" |
+| `num_images` | 数量 | integer<br>默认 1 |
+| `limit_generations` | 端点参数 | boolean<br>默认 true |
+| `thinking_level` | 端点参数 | anyOf<br>默认 "medium" |
+| `enable_web_search` | 端点参数 | boolean<br>默认 false |
 | `safety_tolerance` | 端点参数 | string<br>enum: "1" / "2" / "3" / "4" / "5" / "6"<br>默认 "4" |
+| `system_prompt` | 端点参数 | string<br>默认 "" |
 
 **价格**：基础 $0.08 · 倍率 {"resolution":{"2K":1.5,"4K":2}}
 
@@ -32,19 +32,19 @@
 
 | 参数 | 语义 | 规格 |
 |---|---|---|
-| `pdf_url` | 多模态输入 | anyOf |
-| `thinking_level` | 端点参数 | anyOf<br>默认 "medium" |
-| `resolution` | 分辨率 | string<br>enum: "1K" / "2K" / "4K"<br>默认 "1K" |
-| `system_prompt` | 端点参数 | string<br>默认 "" |
-| `enable_web_search` | 端点参数 | boolean<br>默认 false |
-| `safety_tolerance` | 端点参数 | string<br>enum: "1" / "2" / "3" / "4" / "5" / "6"<br>默认 "4" |
-| `num_images` | 数量 | integer<br>默认 1 |
 | `seed` | 种子 | anyOf |
 | `video_url` | 多模态输入 | anyOf |
-| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
-| `limit_generations` | 端点参数 | boolean<br>默认 true |
-| `sync_mode` | 端点参数 | boolean<br>默认 false |
 | `aspect_ratio` | 画幅 | anyOf<br>默认 "auto" |
+| `resolution` | 分辨率 | string<br>enum: "1K" / "2K" / "4K"<br>默认 "1K" |
+| `num_images` | 数量 | integer<br>默认 1 |
+| `pdf_url` | 多模态输入 | anyOf |
+| `safety_tolerance` | 端点参数 | string<br>enum: "1" / "2" / "3" / "4" / "5" / "6"<br>默认 "4" |
+| `sync_mode` | 端点参数 | boolean<br>默认 false |
+| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
+| `enable_web_search` | 端点参数 | boolean<br>默认 false |
+| `thinking_level` | 端点参数 | anyOf<br>默认 "medium" |
+| `limit_generations` | 端点参数 | boolean<br>默认 true |
+| `system_prompt` | 端点参数 | string<br>默认 "" |
 
 **价格**：基础 $0.08 · 倍率 {"resolution":{"2K":1.5,"4K":2}}
 
@@ -81,11 +81,11 @@
 
 | 参数 | 语义 | 规格 |
 |---|---|---|
-| `aspect_ratio` | 画幅 | string<br>enum: "2:1" / "20:9" / "19.5:9" / "16:9" / "4:3" / "3:2" / "1:1" / "2:3" / "3:4" / "9:16" / "9:19.5" / "9:20" / "1:2" / "auto" / "21:9" / "5:2"<br>默认 "1:1" |
-| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
-| `quality` | 质量档 | string<br>enum: "low" / "medium" / "auto"<br>默认 "medium" |
 | `sync_mode` | 端点参数 | boolean<br>默认 false |
 | `resolution` | 分辨率 | string<br>enum: "1k" / "1.5k" / "2k"<br>默认 "1k" |
+| `quality` | 质量档 | string<br>enum: "low" / "medium" / "auto"<br>默认 "medium" |
+| `aspect_ratio` | 画幅 | string<br>enum: "2:1" / "20:9" / "19.5:9" / "16:9" / "4:3" / "3:2" / "1:1" / "2:3" / "3:4" / "9:16" / "9:19.5" / "9:20" / "1:2" / "auto" / "21:9" / "5:2"<br>默认 "1:1" |
+| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
 | `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "jpeg" |
 | `num_images` | 数量 | integer<br>默认 1 |
 
@@ -95,11 +95,11 @@
 
 | 参数 | 语义 | 规格 |
 |---|---|---|
-| `aspect_ratio` | 画幅 | string<br>enum: "2:1" / "20:9" / "19.5:9" / "16:9" / "4:3" / "3:2" / "1:1" / "2:3" / "3:4" / "9:16" / "9:19.5" / "9:20" / "1:2" / "auto" / "21:9" / "5:2"<br>默认 "auto" |
-| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
-| `quality` | 质量档 | string<br>enum: "low" / "medium" / "auto"<br>默认 "medium" |
 | `sync_mode` | 端点参数 | boolean<br>默认 false |
 | `resolution` | 分辨率 | string<br>enum: "1k" / "1.5k" / "2k"<br>默认 "1k" |
+| `quality` | 质量档 | string<br>enum: "low" / "medium" / "auto"<br>默认 "medium" |
+| `aspect_ratio` | 画幅 | string<br>enum: "2:1" / "20:9" / "19.5:9" / "16:9" / "4:3" / "3:2" / "1:1" / "2:3" / "3:4" / "9:16" / "9:19.5" / "9:20" / "1:2" / "auto" / "21:9" / "5:2"<br>默认 "auto" |
+| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
 | `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "jpeg" |
 | `num_images` | 数量 | integer<br>默认 1 |
 
@@ -130,14 +130,14 @@
 
 | 参数 | 语义 | 规格 |
 |---|---|---|
-| `image_size` | 尺寸 | anyOf<br>默认 "landscape_4_3" |
-| `output_compression` | 压缩 | anyOf |
-| `sync_mode` | 端点参数 | boolean<br>默认 false |
-| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
-| `background` | 背景 | string<br>enum: "auto" / "transparent" / "opaque"<br>默认 "auto" |
-| `quality` | 质量档 | string<br>enum: "auto" / "low" / "medium" / "high"<br>默认 "high" |
-| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
 | `num_images` | 数量 | integer<br>默认 1 |
+| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
+| `image_size` | 尺寸 | anyOf<br>默认 "landscape_4_3" |
+| `sync_mode` | 端点参数 | boolean<br>默认 false |
+| `quality` | 质量档 | string<br>enum: "auto" / "low" / "medium" / "high"<br>默认 "high" |
+| `background` | 背景 | string<br>enum: "auto" / "transparent" / "opaque"<br>默认 "auto" |
+| `output_compression` | 压缩 | anyOf |
+| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
 
 **价格**：基础 $0.16
 
@@ -145,15 +145,15 @@
 
 | 参数 | 语义 | 规格 |
 |---|---|---|
-| `mask_url` | 端点参数 | anyOf |
-| `output_compression` | 压缩 | anyOf |
-| `sync_mode` | 端点参数 | boolean<br>默认 false |
-| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
 | `num_images` | 数量 | integer<br>默认 1 |
-| `background` | 背景 | string<br>enum: "auto" / "transparent" / "opaque"<br>默认 "auto" |
-| `quality` | 质量档 | string<br>enum: "auto" / "low" / "medium" / "high"<br>默认 "high" |
 | `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
+| `mask_url` | 端点参数 | anyOf |
 | `image_size` | 尺寸 | anyOf<br>默认 "auto" |
+| `quality` | 质量档 | string<br>enum: "auto" / "low" / "medium" / "high"<br>默认 "high" |
+| `background` | 背景 | string<br>enum: "auto" / "transparent" / "opaque"<br>默认 "auto" |
+| `sync_mode` | 端点参数 | boolean<br>默认 false |
+| `output_compression` | 压缩 | anyOf |
+| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
 
 **价格**：基础 $0.16
 
@@ -196,14 +196,14 @@
 
 | 参数 | 语义 | 规格 |
 |---|---|---|
+| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
 | `output_compression` | 压缩 | anyOf |
 | `num_images` | 数量 | integer<br>默认 1 |
+| `image_size` | 尺寸 | anyOf<br>默认 "landscape_4_3" |
 | `sync_mode` | 端点参数 | boolean<br>默认 false |
 | `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
 | `background` | 背景 | string<br>enum: "auto" / "transparent" / "opaque"<br>默认 "auto" |
 | `quality` | 质量档 | string<br>enum: "auto" / "low" / "medium" / "high" / "xhigh" / "max"<br>默认 "high" |
-| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
-| `image_size` | 尺寸 | anyOf<br>默认 "landscape_4_3" |
 
 **价格**：基础 $0.16
 
@@ -211,15 +211,15 @@
 
 | 参数 | 语义 | 规格 |
 |---|---|---|
-| `output_compression` | 压缩 | anyOf |
+| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
 | `image_size` | 尺寸 | anyOf<br>默认 "auto" |
-| `sync_mode` | 端点参数 | boolean<br>默认 false |
-| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
 | `num_images` | 数量 | integer<br>默认 1 |
+| `output_compression` | 压缩 | anyOf |
+| `sync_mode` | 端点参数 | boolean<br>默认 false |
+| `mask_url` | 端点参数 | anyOf |
+| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
 | `background` | 背景 | string<br>enum: "auto" / "transparent" / "opaque"<br>默认 "auto" |
 | `quality` | 质量档 | string<br>enum: "auto" / "low" / "medium" / "high" / "xhigh" / "max"<br>默认 "high" |
-| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
-| `mask_url` | 端点参数 | anyOf |
 
 **价格**：基础 $0.16
 
@@ -262,14 +262,14 @@
 
 | 参数 | 语义 | 规格 |
 |---|---|---|
-| `num_images` | 数量 | integer<br>默认 1 |
-| `quality` | 质量档 | string<br>enum: "auto" / "low" / "medium" / "high" / "xhigh" / "max"<br>默认 "high" |
-| `background` | 背景 | string<br>enum: "auto" / "transparent" / "opaque"<br>默认 "auto" |
-| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
-| `image_size` | 尺寸 | anyOf<br>默认 "landscape_4_3" |
 | `sync_mode` | 端点参数 | boolean<br>默认 false |
+| `background` | 背景 | string<br>enum: "auto" / "transparent" / "opaque"<br>默认 "auto" |
 | `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
+| `quality` | 质量档 | string<br>enum: "auto" / "low" / "medium" / "high" / "xhigh" / "max"<br>默认 "high" |
+| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
 | `output_compression` | 压缩 | anyOf |
+| `image_size` | 尺寸 | anyOf<br>默认 "landscape_4_3" |
+| `num_images` | 数量 | integer<br>默认 1 |
 
 **价格**：基础 $0.16
 
@@ -277,15 +277,15 @@
 
 | 参数 | 语义 | 规格 |
 |---|---|---|
-| `num_images` | 数量 | integer<br>默认 1 |
-| `mask_url` | 端点参数 | anyOf |
-| `quality` | 质量档 | string<br>enum: "auto" / "low" / "medium" / "high" / "xhigh" / "max"<br>默认 "high" |
+| `sync_mode` | 端点参数 | boolean<br>默认 false |
 | `background` | 背景 | string<br>enum: "auto" / "transparent" / "opaque"<br>默认 "auto" |
+| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
+| `quality` | 质量档 | string<br>enum: "auto" / "low" / "medium" / "high" / "xhigh" / "max"<br>默认 "high" |
+| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
+| `mask_url` | 端点参数 | anyOf |
 | `output_compression` | 压缩 | anyOf |
 | `image_size` | 尺寸 | anyOf<br>默认 "auto" |
-| `sync_mode` | 端点参数 | boolean<br>默认 false |
-| `output_format` | 输出格式 | string<br>enum: "jpeg" / "png" / "webp"<br>默认 "png" |
-| `enable_safety_checker` | 端点参数 | boolean<br>默认 true |
+| `num_images` | 数量 | integer<br>默认 1 |
 
 **价格**：基础 $0.16
 
