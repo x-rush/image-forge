@@ -55,6 +55,8 @@ node $GEN --model flare --prompt "..." --quality max --param moderation=low --ou
 
 # 5) 预检：组装+校验+估价，不提交、不需要 key
 node $GEN --model gpt2 --prompt "带标题的海报" --size 1536x1024 --dry-run
+# 5b) 体检：确认渠道密钥可用（零成本，不提交任何任务；批量前先跑）
+node $GEN --check
 
 # 6) 取消 / 恢复（ID 可从账本自动反查 model/通道/操作；dry-run 下 --upload 不联网）
 node $GEN --cancel <request_id/prediction_id>
