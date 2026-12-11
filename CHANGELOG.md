@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.1.0 — 2026-12-11
+
+- **`--mask` 局部重绘**：本地图转 data URI 注入 `mask_url`（或 URL 透传），仅 mask_url 端点生效，其它端点报错不静默丢弃
+- **实扣记账**：读取 fal 响应 `usage.cost`，账本写 `actual_usd`，报表/预算优先实扣（缺失回退估算）
+- **nb21 价格实测校准**：1K $0.0511 / 2K $0.0614 / 4K $0.1453（旧倍率 1.5×/2× 是错的，2K 实际 1.20×）
+- **examples/**：2026-11-30 真实四连跑（fal t2i 22s、fal edit 48s SSIM 0.9116、Replicate t2i 21s、Replicate edit 22s+Files API SSIM 0.8704）
+- 任务控制：fal/Replicate 双通道 `--cancel`；`--resume`/`--cancel` 按账本 `task_id` 反推通道与操作
+
+
 ## v2.0.0 — 2026-12
 
 **破坏性升级：registry v2 + Replicate 一等通道。**
