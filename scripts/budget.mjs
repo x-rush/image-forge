@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { homedir } from "node:os";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LOG = join(HERE, "gen-log.jsonl");
@@ -45,8 +46,14 @@ function isSameLocalMonth(a, b) {
 // 认证：Authorization: Key <FAL_ADMIN_KEY 或 FAL_KEY>。⚠️ 该端点需要 Admin 级 key，
 // 普通 FAL_KEY 会 403。建议单独设 FAL_ADMIN_KEY 环境变量（仅查余额用）。失败返回 null（不阻塞本地报表）。
 async function fetchBalance() {
-  const key = process.env.FAL_ADMIN_KEY || process.env.FAL_KEY;
-  if (!key) return { err: "FAL_ADMIN_KEY / FAL_KEY 均未设置" };
+  // 除了环境变量，也读 providers/token.txt 与 ~/.dsh/keys/fal（不必 export）
+  let key = process.env.FAL_ADMIN_KEY || process.env.FAL_KEY;
+  if (!key) {
+    for (const f of [join(HERE, '..', 'providers', 'token.txt'), join(homedir(), '.dsh', 'keys', 'fal')]) {
+      if (existsSync(f)) { const t = readFileSync(f, 'utf8').trim().split(/\r?\n/)[0].trim(); if (t) { key = t; break; } }
+    }
+  }
+  if (!key) return { err: "FAL_ADMIN_KEY / FAL_KEY 均未设置（也查了 providers/token.txt 与 ~/.dsh/keys/fal）" };
   try {
     const r = await fetch("https://api.fal.ai/v1/account/billing?expand=credits", {
       headers: { Authorization: `Key ${key}` },
