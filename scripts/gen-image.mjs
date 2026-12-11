@@ -19,6 +19,8 @@
  */
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } from 'node:fs';
 import { extname, dirname, resolve, join } from 'node:path';
+import { homedir } from 'node:os';
+import { probeFalAuth, probeReplicateAuth } from '../lib/forge-core.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -60,6 +62,7 @@ function parseArgs(argv) {
     else if (k === '--list' || k === '--intent') a.list = true;
     else if (k === '--describe') { a.describe = next(); a.list = true; }
     else if (k === '--report') a.report = true;
+    else if (k === '--check') a.check = true;
     else if (k === '--resume') a.resume = next();
     else if (k === '--cancel') a.cancel = next();
     else if (k === '--no-fallback') a.fallback = false;
@@ -305,12 +308,27 @@ async function buildPlan({ model, op, channel, a }) {
 }
 
 // ---------------- 鉴权 ----------------
+// 密钥来源优先级：环境变量 → 仓库内 token 文件 → ~/.dsh/keys/<渠道>（本机私有，不进仓库）
+function keyPaths(channel) {
+  const p = REG.providers[channel];
+  const paths = [];
+  if (p?.auth_file) paths.push(join(SKILL, p.auth_file));
+  paths.push(join(homedir(), '.dsh', 'keys', channel));
+  return paths;
+}
 function resolveKey(channel) {
   const p = REG.providers[channel];
   const names = Array.isArray(p?.auth_env) ? p.auth_env : [p?.auth_env].filter(Boolean);
   for (const n of names) if (process.env[n]) return process.env[n];
-  if (p?.auth_file) { const f = join(SKILL, p.auth_file); if (existsSync(f)) { const t = readFileSync(f, 'utf8').trim().split(/\r?\n/)[0].trim(); if (t) return t; } }
+  for (const f of keyPaths(channel)) { if (existsSync(f)) { const t = readFileSync(f, 'utf8').trim().split(/\r?\n/)[0].trim(); if (t) return t; } }
   return null;
+}
+function keySource(channel) {
+  const p = REG.providers[channel];
+  const names = Array.isArray(p?.auth_env) ? p.auth_env : [p?.auth_env].filter(Boolean);
+  for (const n of names) if (process.env[n]) return `env:${n}`;
+  for (const f of keyPaths(channel)) if (existsSync(f) && readFileSync(f, 'utf8').trim()) return `file:${f}`;
+  return 'none';
 }
 function loadProvider(channel) { const file = { fal: 'fal', replicate: 'replicate' }[channel] ?? channel; return import(pathToFileURL(join(SKILL, 'providers', `${file}.mjs`)).href); }
 
@@ -448,13 +466,18 @@ function printCatalog(describe) {
 function report() {
   if (!existsSync(LOG)) { console.log('暂无生图记录（scripts/gen-log.jsonl 尚未生成）'); return; }
   const rows = readFileSync(LOG, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  let sum = 0;
+  let sum = 0, actualSum = 0, actualN = 0, estSum = 0, estN = 0;
   for (const r of rows) {
-    const cost = r.actual_usd ?? r.est_usd ?? 0;
+    const actual = r.actual_usd != null;
+    const cost = actual ? r.actual_usd : r.est_usd ?? 0;
     sum += cost;
-    console.log(`${(r.ts || '').slice(0, 16).replace('T', ' ')}  ${String(r.model).padEnd(8)} ${(r.channel ?? 'fal').padEnd(9)} ${(r.op ?? 't2i').padEnd(4)}  $${cost.toFixed(r.actual_usd != null ? 4 : 3)}${r.actual_usd != null ? ' (实扣)' : ''}  ${Array.isArray(r.out) ? r.out[0] : r.out ?? ''}`);
+    if (actual) { actualSum += cost; actualN++; } else { estSum += cost; estN++; }
+    console.log(`${(r.ts || '').slice(0, 16).replace('T', ' ')}  ${String(r.model).padEnd(8)} ${(r.channel ?? 'fal').padEnd(9)} ${(r.op ?? 't2i').padEnd(4)}  $${cost.toFixed(actual ? 4 : 3)}${actual ? ' (实扣)' : ''}  ${Array.isArray(r.out) ? r.out[0] : r.out ?? ''}`);
   }
-  console.log(`—— 共 ${rows.length} 次，估算合计 $${sum.toFixed(2)}（估算参考价；实际以各控制台 Billing 页为准）`);
+  const parts = [];
+  if (actualN) parts.push(`实扣 $${actualSum.toFixed(4)}（${actualN} 次，provider usage.cost）`);
+  if (estN) parts.push(`估算 $${estSum.toFixed(3)}（${estN} 次，仅供参考）`);
+  console.log(`—— 共 ${rows.length} 次：${parts.join(' + ')} = 合计 $${sum.toFixed(4)}`);
 }
 
 // ---------------- 主流程 ----------------
@@ -462,6 +485,30 @@ const a = parseArgs(process.argv.slice(2));
 if (a.help) { printHelp(); process.exit(0); }
 if (a.list) { printCatalog(a.describe); process.exit(0); }
 if (a.report) { report(); process.exit(0); }
+if (a.check) { const code = await runCheck(a); process.exit(code); }
+
+async function runCheck(a) {
+  const channels = a.provider ? [a.provider] : Object.keys(REG.providers ?? {});
+  console.log('🔍 渠道体检（零成本：只读探测，不提交任何任务）');
+  let bad = 0;
+  for (const ch of channels) {
+    const prov = REG.providers?.[ch];
+    if (!prov) { console.log(`  ✗ ${ch}: 未在 models.json providers 注册`); bad++; continue; }
+    const key = resolveKey(ch);
+    const src = keySource(ch);
+    if (!key) { console.log(`  ✗ ${ch}: 未找到密钥（${[].concat(prov.auth_env ?? []).join('/')} 或 ${[].concat(prov.auth_file ?? []).join('/')}；也可放 ~/.dsh/keys/${ch}）`); bad++; continue; }
+    try {
+      const probe = ch === 'fal' ? await probeFalAuth({ apiKey: key }) : await probeReplicateAuth({ apiKey: key });
+      if (probe.ok) console.log(`  ✓ ${ch}: ${probe.detail}  (${src})`);
+      else { bad++; console.log(`  ✗ ${ch}: ${probe.reason === 'invalid_key' ? '密钥无效' : probe.reason}${probe.detail ? ' — ' + probe.detail : ''}  (${src})`); }
+    } catch (e) {
+      bad++;
+      console.log(`  ✗ ${ch}: 探测失败（可能是网络）— ${e.message.slice(0, 120)}  (${src})`);
+    }
+  }
+  console.log(bad ? `\n❌ ${bad} 个渠道不可用` : '\n✅ 全部渠道可用（可以放心批量生成）');
+  return bad ? 2 : 0;
+}
 
 async function main() {
   // --resume/--cancel 时允许从账本反查 model/通道/操作（账本含 task_id）

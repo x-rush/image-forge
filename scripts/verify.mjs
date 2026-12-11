@@ -69,6 +69,17 @@ for (const [alias, m] of Object.entries(REG.models)) {
   }
 }
 
+// 2b) --check 体检（离线可测：不给 key 应报不可用并退出 2）
+const NOKEY_ENV = { PATH: process.env.PATH, HOME: '/nonexistent-home-for-verify' };
+const doctor = spawnSync(process.execPath, ['scripts/gen-image.mjs', '--check'], { cwd: ROOT, encoding: 'utf8', env: NOKEY_ENV });
+if (doctor.status !== 2) bad(`--check 无密钥时应退出 2（实际 ${doctor.status}）`);
+else good('--check 无密钥退出 2');
+for (const ch of Object.keys(REG.providers ?? {})) {
+  const out = spawnSync(process.execPath, ['scripts/gen-image.mjs', '--check', '--provider', ch], { cwd: ROOT, encoding: 'utf8', env: NOKEY_ENV });
+  if (!/未找到密钥|密钥无效/.test(out.stdout + out.stderr)) bad(`--check --provider ${ch} 未报缺密钥`);
+}
+good('--check 覆盖全部渠道');
+
 // 3) 文档卫生
 const docs = ['SKILL.md', 'README.md', ...['reference/channels.md','reference/params.md','reference/endpoints.md'].map((x) => x)];
 const text = docs.filter((f) => existsSync(join(ROOT, f))).map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n');
