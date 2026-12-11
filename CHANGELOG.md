@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.1.1 — 2026-12-11
+
+- `--check` 体检：零成本密钥探测（fal 只读 status / Replicate /v1/account），生成渠道不可用 exit 2
+- 密钥目录回退：`~/.dsh/keys/<channel>`（私有，不进仓库）
+- `--report` 分开统计实扣（usage.cost）与估算；`budget --balance` 读密钥文件
+- vendored forge-core 与全家对齐（probe + falActualCost）
+
 ## v2.1.0 — 2026-12-11
 
 - **`--mask` 局部重绘**：本地图转 data URI 注入 `mask_url`（或 URL 透传），仅 mask_url 端点生效，其它端点报错不静默丢弃
