@@ -44,3 +44,21 @@
 - **`--resume` 账本推断**：新生成的 Replicate 图片（`task_id` 已写入账本）在**不传 `--model/--provider/--op`** 时自动反查并按 `replicate:t2i` 重取成功（1.5s，est $0）。
 - **`--upload` + `--dry-run` 不再联网**：1.6MB 输入图 dry-run 打印"跳过上传"。
 - **`--timeout` 暴露到 help**；`--cancel` 帮助文案更新。
+
+## 追加：token 计费闭环——用 provider `usage.cost` 记账（2026-12-11）
+
+此前 nb21/gpt2/flare/sunburst 的 fal 价只能标 `confidence=low`（fal 目录只给 token 单价）。实测发现
+**fal 这些端点在响应里返回 `usage.cost`（真实 USD 扣费）**，于是改为"读真实成本记账"：
+
+- `forge-core` 新增 `falActualCost()`（读 `usage.cost` / `usage.total_cost` / `cost`），`createFal` 的 generate/resume 返回 `actual_cost_usd`
+- image-forge provider/CLI 透传并写账本 `actual_usd`；报表与预算优先用实扣（缺失才回退 est）
+- 实测 3 次 nb21（同一 prompt，仅分辨率不同）：
+
+| 分辨率 | 实扣（usage.cost） | 旧估算 |
+|---|---|---|
+| 1K | **$0.0511** | $0.08 |
+| 2K | **$0.0614** | $0.12（旧倍率 1.5） |
+| 4K | **$0.1453** | $0.16（旧倍率 2） |
+
+**结论**：旧倍率明显高估（2K 实际只有 1.20×，不是 1.5×）。registry 已改成实测档位（`confidence: medium`，注明 token 计费随 prompt 长度略浮动）。
+实扣总计 $0.2578，全部可从账本 `actual_usd` 复核。

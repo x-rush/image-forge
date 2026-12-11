@@ -7,7 +7,7 @@
 
 | 模型 | fal 价（每张） | Replicate 价（每张） | 编辑保真 | 实测（2026-11-30） | 建议 |
 |---|---|---|---|---|---|
-| nb21 | **token 计费**（历史预算 ≈$0.08@1K，实扣以账单为准） | $0.0336(1K) / $0.0504(2K) / $0.1134(4K) | fal SSIM **0.975** vs Replicate 0.174（历史极端case）；本轮同图实测 0.912 vs 0.870 | ✅ fal t2i 22s / edit 48s；rep t2i 21s / edit 22s；Files API 上传成功 | **精修/编辑→fal；草稿/批量→replicate** |
+| nb21 | **实测实扣**：1K $0.0511 / 2K $0.0614 / 4K $0.1453（2026-12-11 三次真实调用，读 `usage.cost`） | $0.0336(1K) / $0.0504(2K) / $0.1134(4K) | fal SSIM **0.975** vs Replicate 0.174（历史极端case）；本轮同图实测 0.912 vs 0.870 | ✅ fal t2i 22s / edit 48s；rep t2i 21s / edit 22s；Files API 上传成功 | **精修/编辑→fal；草稿/批量→replicate** |
 | grok2 | $0.04/0.06（1K low/medium）· $0.06/0.08（2K low/medium） | $0.02 | fal 0.746 / replicate 0.951 | 未实测 | 快出图→replicate 便宜；要求 fal 参数（quality/resolution/多图）→fal |
 | gpt2 | **token 计费**（历史预算 ≈$0.16） | low $0.012 / medium $0.047 / high $0.128 | fal 0.21 / replicate 0.077 | 未实测 | 试错→replicate low 档（省 92%） |
 | flare | **token 计费**（历史预算 ≈$0.16） | high $0.128 / xhigh $0.25 / max $0.50 | fal 0.919 / replicate 0.169 | 未实测 | high 及以下→replicate；xhigh/max→fal |

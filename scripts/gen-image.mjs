@@ -336,8 +336,8 @@ function monthSpend() {
   if (!existsSync(LOG)) return 0;
   const now = new Date();
   return readFileSync(LOG, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } })
-    .filter((e) => e && e.est_usd && ((d) => d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth())(new Date(e.ts)))
-    .reduce((s, e) => s + e.est_usd, 0);
+    .filter((e) => e && (e.actual_usd ?? e.est_usd) != null && ((d) => d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth())(new Date(e.ts)))
+    .reduce((s, e) => s + (e.actual_usd ?? e.est_usd ?? 0), 0);
 }
 
 // ---------------- 下载 ----------------
@@ -450,8 +450,9 @@ function report() {
   const rows = readFileSync(LOG, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
   let sum = 0;
   for (const r of rows) {
-    sum += r.est_usd || 0;
-    console.log(`${(r.ts || '').slice(0, 16).replace('T', ' ')}  ${String(r.model).padEnd(8)} ${(r.channel ?? 'fal').padEnd(9)} ${(r.op ?? 't2i').padEnd(4)}  $${(r.est_usd ?? 0).toFixed(3)}  ${Array.isArray(r.out) ? r.out[0] : r.out ?? ''}`);
+    const cost = r.actual_usd ?? r.est_usd ?? 0;
+    sum += cost;
+    console.log(`${(r.ts || '').slice(0, 16).replace('T', ' ')}  ${String(r.model).padEnd(8)} ${(r.channel ?? 'fal').padEnd(9)} ${(r.op ?? 't2i').padEnd(4)}  $${cost.toFixed(r.actual_usd != null ? 4 : 3)}${r.actual_usd != null ? ' (实扣)' : ''}  ${Array.isArray(r.out) ? r.out[0] : r.out ?? ''}`);
   }
   console.log(`—— 共 ${rows.length} 次，估算合计 $${sum.toFixed(2)}（估算参考价；实际以各控制台 Billing 页为准）`);
 }
@@ -550,11 +551,13 @@ async function finish({ result, files, t0 }, plan, a, started) {
   appendFileSync(LOG, JSON.stringify({
     ts: new Date().toISOString(), model: a.model, channel: plan.channel, op: plan.op, endpoint: plan.endpoint,
     task_id: result?.request_id ?? result?.prediction_id ?? undefined,
+    actual_usd: result?.actual_cost_usd ?? null,
     n, params: Object.fromEntries(Object.entries(plan.body).map(([k, v]) => [k, typeof v === 'string' && v.startsWith('data:') ? `<data ${v.length}b>` : v])), secs: +secs, kb: Math.round(files.reduce((s, f) => s + f.bytes.length, 0) / 1024),
     out: files.map((f) => f.file), est_usd: est, fallback_from: plan.channel !== primary ? primary : undefined,
   }) + '\n');
   for (const f of files) ok(`✅ ${plan.channel}:${plan.op} ${secs}s ${(f.bytes.length / 1024).toFixed(0)}KB → ${f.file}`);
-  ok(`📒 记账 est $${est.toFixed(3)} · 报表: node scripts/gen-image.mjs --report`);
+  const actual = result?.actual_cost_usd;
+  ok(`📒 记账 ${actual != null ? `实扣 $${actual.toFixed(4)}（provider usage.cost）` : `est $${est.toFixed(3)}`} · 报表: node scripts/gen-image.mjs --report`);
 }
 
 main().catch((e) => { console.error("❌ " + String(e?.message ?? e)); process.exit(3); });
