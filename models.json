@@ -228,21 +228,28 @@
             "kind": "per_image",
             "tiers": [
               {
-                "criteria": {},
-                "usd": 0.08
+                "criteria": {
+                  "resolution": "1K"
+                },
+                "usd": 0.0511
+              },
+              {
+                "criteria": {
+                  "resolution": "2K"
+                },
+                "usd": 0.0614
+              },
+              {
+                "criteria": {
+                  "resolution": "4K"
+                },
+                "usd": 0.1453
               }
             ],
-            "multipliers": {
-              "resolution": {
-                "2K": 1.5,
-                "4K": 2
-              }
-            },
-            "verified_at": "2026-12-10",
-            "source": "token",
-            "pricing_text": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output.\n Image tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost. See the description at the bottom of this page for more details on how much canonical image sizes cost.",
-            "confidence": "low",
-            "note": "token 计费：目录未给按张/按秒价，估价仅作历史参考，实扣以账单为准"
+            "confidence": "medium",
+            "verified_at": "2026-12-11",
+            "source": "measured",
+            "note": "实测 provider usage.cost（3 次：1K $0.0511 / 2K $0.0614 / 4K $0.1453；token 计费，随 prompt 长度略浮动）。CLI 记账现已直接写 actual_usd。"
           }
         },
         "replicate": {

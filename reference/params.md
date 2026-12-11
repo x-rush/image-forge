@@ -26,7 +26,7 @@
 | `safety_tolerance` | 端点参数 | string<br>enum: "1" / "2" / "3" / "4" / "5" / "6"<br>默认 "4" |
 | `system_prompt` | 端点参数 | string<br>默认 "" |
 
-**价格**：基础 $0.08 · 倍率 {"resolution":{"2K":1.5,"4K":2}}
+**价格**：resolution=1K $0.0511 · resolution=2K $0.0614 · resolution=4K $0.1453
 
 ### fal · edit → `google/nano-banana-2.1/edit`
 
@@ -46,7 +46,7 @@
 | `limit_generations` | 端点参数 | boolean<br>默认 true |
 | `system_prompt` | 端点参数 | string<br>默认 "" |
 
-**价格**：基础 $0.08 · 倍率 {"resolution":{"2K":1.5,"4K":2}}
+**价格**：resolution=1K $0.0511 · resolution=2K $0.0614 · resolution=4K $0.1453
 
 ### replicate · t2i → `google/nano-banana-2.1`
 
