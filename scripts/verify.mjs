@@ -80,8 +80,18 @@ for (const ch of Object.keys(REG.providers ?? {})) {
 }
 good('--check 覆盖全部渠道');
 
+// 2c) README 引用的演示资产必须存在（避免 README 挂空图）
+for (const f of ['README.md', 'README.zh.md']) {
+  if (!existsSync(join(ROOT, f))) continue;
+  const t = readFileSync(join(ROOT, f), 'utf8');
+  for (const m of t.matchAll(/src="(docs\/assets\/[^"]+)"/g)) {
+    if (!existsSync(join(ROOT, m[1]))) bad(`${f} 引用了不存在的资产 ${m[1]}`);
+    else good(`${f} 资产 ${m[1]}`);
+  }
+}
+
 // 3) 文档卫生
-const docs = ['SKILL.md', 'README.md', ...['reference/channels.md','reference/params.md','reference/endpoints.md'].map((x) => x)];
+const docs = ['SKILL.md', 'README.md', 'README.zh.md', ...['reference/channels.md','reference/params.md','reference/endpoints.md'].map((x) => x)];
 const text = docs.filter((f) => existsSync(join(ROOT, f))).map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n');
 for (const badStr of ['flux-schnell', 'EDIT_MAP', 'MODEL_IDS', 'gen-image.js', 'cutout.js', '_template.mjs']) if (text.includes(badStr)) bad(`文档仍含过期引用: ${badStr}`);
 good('文档卫生');
