@@ -1,6 +1,6 @@
 ---
 name: image-forge
-description: Generate and edit images from any coding agent: fal by default, Replicate as a first-class channel, one JSON registry for models/params/prices, --dry-run pricing, real-cost ledger. 多通道 AI 生图/编辑引擎（fal 默认 + Replicate 一等通道）——文生图、指令式编辑、背景抠图、花费预算。当用户要求生成/创建/画/修图，或提到 生图、画图、出图、做图、配图、封面、插画、头像、表情包、概念图、精修照片、photo retouching 时使用——即使没说"生成"。需要 FAL_KEY 或 REPLICATE_API_TOKEN；零依赖，Node ≥ 18。
+description: "Generate and edit images from any coding agent: fal by default, Replicate as a first-class channel, one JSON registry for models/params/prices, --dry-run pricing, real-cost ledger. 多通道 AI 生图/编辑引擎（fal 默认 + Replicate 一等通道）——文生图、指令式编辑、背景抠图、花费预算。当用户要求生成/创建/画/修图，或提到 生图、画图、出图、做图、配图、封面、插画、头像、表情包、概念图、精修照片、photo retouching 时使用——即使没说\"生成\"。需要 FAL_KEY 或 REPLICATE_API_TOKEN；零依赖，Node ≥ 18。"
 ---
 
 # image-forge — 多通道生图 / 编辑引擎
