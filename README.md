@@ -1,91 +1,130 @@
 # image-forge
 
-多通道 AI 图像生成与编辑引擎，给 AI coding agent 用。**fal.ai 为默认通道，Replicate 为一等通道**（同一套 registry、同一套参数校验、同一套价格与账本）。模型/端点/参数规格/价格都在 `models.json`——**加模型或加参数是改 JSON，不改代码**。
+**A multi-channel AI image generation and editing engine for coding agents.**
+fal.ai is the default channel, Replicate is a first-class one — same registry, same parameter validation, same price model, same ledger. Models, endpoints, parameter specs and prices live in `models.json`: **adding a model or a parameter is a JSON edit, not a code change**.
 
-## 为什么
+[![check](https://github.com/x-rush/image-forge/actions/workflows/check.yml/badge.svg)](https://github.com/x-rush/image-forge/actions/workflows/check.yml)
+[![license](https://img.shields.io/badge/license-MIT-5DEFFF)](LICENSE) [![node](https://img.shields.io/badge/node-%3E%3D18-5DEFFF)](package.json)
 
-- **注册表驱动**：`models.json` v2 描述 模型 × 通道 × 操作(t2i/edit) × 参数规格(type/enum/default/required/desc) × 价格；CLI 自动生成 `--param` 通路、校验与文档。
-- **两条通道同标准**：fal（队列 API）与 Replicate（predictions API）都支持：提交→轮询→下载→记账、断点 resume、通道失败切换、`--dry-run` 预检。
-- **可离线校验**：fal 用 OpenAPI 存档；Replicate 用公开模型页内嵌 schema（`harvest-replicate.mjs`，**免 token**），参数/价格漂移可监控。
+<p align="center">
+  <img src="docs/assets/01-same-prompt-two-channels.jpg" alt="Same prompt, two channels: fal vs Replicate" width="820" />
+</p>
 
-## 安装
+<p align="center"><sub>The same prompt through both channels. Left: fal, 22.0s, $0.0511 measured. Right: Replicate, 20.7s, $0.0336 — 34% cheaper on this model. Numbers from a real run, not a datasheet.</sub></p>
+
+## Why this exists
+
+Most "AI image CLI" tools are a thin wrapper around one provider. The interesting decisions in real use are not *which model* but **which channel, at what price, with what failure behaviour** — and that is what this engine models:
+
+- **One registry, two transports.** `models.json` (v2) describes model × channel × operation (`t2i`/`edit`) × parameter specs × price tiers. The CLI derives `--param` handling, validation, `--list` and generated docs from it.
+- **Both channels held to the same standard.** fal (queue API) and Replicate (predictions API) both get: submit → poll → download → ledger, resumable tasks, channel failover, `--dry-run`, `--cancel`.
+- **Real cost, not a guessed cost.** Token-metered fal endpoints return `usage.cost`; this engine records the **actual charge** in the ledger and only falls back to an estimate when the provider reports nothing.
+- **No surprise spend.** `--dry-run` assembles and prices a request without a key or network call; a monthly budget gate hard-blocks (`[BLOCKED:BUDGET]`, exit 2); `--check` verifies credentials with a zero-cost read-only probe before a batch.
+- **Offline-auditable.** fal is captured from its OpenAPI schema archive, Replicate from its public model-page schema (`harvest-replicate.mjs`, **no token required**), so parameter and price drift is detectable and CI-checkable.
+
+<p align="center">
+  <img src="docs/assets/03-terminal.jpg" alt="One command, real numbers" width="820" />
+</p>
+
+## Install
 
 ```bash
 git clone https://github.com/x-rush/image-forge ~/.agents/skills/image-forge
+
 export FAL_KEY=...                 # fal.ai
-export REPLICATE_API_TOKEN=r8_...  # replicate.com（可选；但两条通道都配才能 failover）
-# Replicate 也可用文件：echo "r8_..." > providers/token.txt（gitignore）
+export REPLICATE_API_TOKEN=r8_...  # replicate.com (optional, but needed for failover)
+# or a gitignored file: echo "r8_..." > providers/token.txt
+# or ~/.dsh/keys/fal and ~/.dsh/keys/replicate
 ```
 
-Node ≥ 18；`ffmpeg` 可选（抠图/SSIM 用）。
+Node ≥ 18, zero dependencies. `ffmpeg` optional (cutout / SSIM).
 
-## 用法
+## 60-second tour
 
 ```bash
 GEN=~/.agents/skills/image-forge/scripts/gen-image.mjs
 
-node $GEN --list                                    # 目录：模型×通道×操作×参数×价格
-node $GEN --model grok2 --prompt "..." --size 1024x1024 --out cat.png
-node $GEN --model nb21 --prompt "精修指令" --image in.jpg --out out.png
-node $GEN --model nb21 --provider replicate --prompt "..." --out cheap.png
-node $GEN --model flare --prompt "..." --quality max --param moderation=low --out final.png
-node $GEN --model gpt2 --prompt "..." --dry-run      # 只校验+估价，不提交
-node $GEN --cancel <request_id/prediction_id>            # 取消任务（fal/Replicate）
-node $GEN --resume <request_id/prediction_id>            # 零成本重取（自动反查通道/操作）
-node $GEN --report
-node ~/.agents/skills/image-forge/scripts/cutout.mjs --in x.png --out y.png
+node $GEN --check                                   # credential probe: no task, no charge
+node $GEN --list                                    # model × channel × op × params × price
+node $GEN --model grok2  --prompt "orange cat on a windowsill, backlit, 35mm" --size 1024x1024 --out cat.png
+node $GEN --model nb21   --prompt "clean up the background, keep the subject" --image cat.png --out cat-edit.png
+node $GEN --model nb21   --provider replicate --prompt "…" --out cheap.png          # cheaper draft
+node $GEN --model gpt2   --prompt "poster with a title" --dry-run                   # validate + price, no key
+node $GEN --resume <request_id|prediction_id>                                       # re-fetch, $0
+node $GEN --cancel <request_id|prediction_id>                                       # both channels
+node $GEN --report                                                                  # ledger, actual vs estimated
 node ~/.agents/skills/image-forge/scripts/budget.mjs --check
 ```
 
-全部旗标见 `--help`；参数细节见 `reference/params.md`；通道选型见 `reference/channels.md`。
+Full flags: `--help`. Per-parameter detail: `reference/params.md`. Channel choice: `reference/channels.md`.
 
-## 通道与价格（2026-11-26）
+## Channel comparison (measured, 2026-11-30 / 2026-12-11)
 
-| 模型 | fal | Replicate | 备注 |
+| Model | fal (default) | Replicate | Practical rule |
 |---|---|---|---|
-| nb21 | $0.08（2K $0.12 / 4K $0.16） | $0.0336 / $0.0504 / $0.1134 | 编辑保真 fal 0.975 vs rep 0.174 → 精修用 fal |
-| grok2 | $0.04–0.06 | $0.02 | Replicate 缺 quality/resolution/多图 |
-| gpt2 | ≈$0.16 | low $0.012 / medium $0.047 / high $0.128 | 试错走 replicate low |
-| flare / sunburst | ≈$0.16（全档同价） | high $0.128 / xhigh $0.25 / max $0.50 | max 档用 fal |
+| `nb21` (Nano Banana 2.1) | **$0.0511 / $0.0614 / $0.1453** at 1K/2K/4K — read from `usage.cost` | $0.0336 / $0.0504 / $0.1134 | **drafts → Replicate** (34–58% cheaper), **edits → fal** |
+| `grok2` | $0.04–0.06 | $0.02 | Replicate for drafts; fal when you need `quality`/`resolution`/multi-image |
+| `gpt2` (GPT-Image-2) | ≈$0.16 | low $0.012 / medium $0.047 / high $0.128 | iterate at Replicate `low`, finish at fal |
+| `flare` / `sunburst` | ≈$0.16 (all tiers) | high $0.128 / xhigh $0.25 / max $0.50 | fal for `xhigh`/`max` |
 
-## 结构
+**Edit fidelity, same instruction, same input** — fal 48.1s at SSIM **0.9116**, Replicate 22.3s at SSIM **0.8704**. That gap is why portrait retouching pairs with `nb21` on fal ([photo-retouch](https://github.com/x-rush/photo-retouch) is built around that).
+
+<p align="center">
+  <img src="docs/assets/02-edit-fidelity.jpg" alt="Instruction edit: fal preserves the original better" width="820" />
+</p>
+
+Per-channel capabilities that decide more cases than price:
+
+| Need | Use |
+|---|---|
+| mask-based inpainting (`--mask`) | fal only (gpt2/flare/sunburst expose `mask_url`) |
+| up to 14 reference images, Google search grounding | Replicate (nb21 edit) |
+| `system_prompt`, PDF/audio input, mask | fal (nb21 edit) |
+| fewer than 1MB inputs | either; above 1MB this engine uploads via the Replicate Files API automatically |
+
+## How the pieces fit
 
 ```
 image-forge/
-├── SKILL.md
-├── models.json                     # registry v2
-├── providers/                      # fal.mjs / replicate.mjs（薄封装，传输实现在 lib/forge-core.mjs）
-├── lib/                            # vendored forge-core（sha256 锁；同步用 scripts/sync-core.mjs）
-├── reference/
-│   ├── channels.md                 # 双通道选型（价格/独有能力/字段名对照）
-│   ├── params.md                   # 参数总表（生成物）
-│   ├── fal-endpoint-schemas.json   # fal OpenAPI 存档
-│   ├── replicate-schemas.json      # Replicate 公开页 schema+价格（免 token 采集）
-│   ├── decision-tree.md / prompting.md / lessons.md / quality-and-budget.md
+├── models.json                  # registry v2 — the only place models/params/prices live
+├── providers/                   # fal.mjs / replicate.mjs — thin wrappers
+├── lib/                         # vendored forge-core (sha256-locked, synced by scripts/sync-core.mjs)
+├── reference/                   # channels.md, params.md, endpoint schemas, decision trees, lessons
+├── examples/                    # real runs with commands, timings, SSIM and prices
 └── scripts/
-    ├── gen-image.mjs               # 生图/编辑 CLI
-    ├── cutout.mjs / budget.mjs
-    ├── harvest-replicate.mjs       # Replicate 采集/漂移检查
-    node scripts/harvest-fal.mjs --check                        # fal schema/价格漂移检查（免 token）
-    node scripts/sync-registry.mjs                             # 采集结果同步回 registry
-    └── gen-params-doc.mjs          # 由 registry 生成 params.md
+    ├── gen-image.mjs            # the CLI
+    ├── cutout.mjs, budget.mjs
+    ├── harvest-fal.mjs, harvest-replicate.mjs   # token-free schema/price harvesting + drift checks
+    ├── sync-registry.mjs, gen-params-doc.mjs
+    └── verify.mjs               # offline verification matrix
 ```
 
-## 示例
-
-`examples/` 是 2026-11-30 的真实运行记录（命令 + 实测墙钟/SSIM/估价 + 缩略图），可直接对照"精修走 fal、草稿走 Replicate"的选型结论。
-
-## 校验与漂移
+## Verification
 
 ```bash
-node scripts/verify.mjs                                     # registry↔schema + 全操作 dry-run + 文档卫生
-node scripts/gen-params-doc.mjs                             # 注册表 -> params.md
-node scripts/harvest-replicate.mjs --check reference/replicate-schemas.json   # 漂移检查
+node scripts/verify.mjs                                # 45 checks: registry↔schema, every op's dry-run, core hash, docs hygiene
+node scripts/gen-params-doc.mjs                        # regenerate params.md
+node scripts/harvest-fal.mjs --check                   # fal schema/price drift (no token)
+node scripts/harvest-replicate.mjs --check             # Replicate schema/price drift (no token)
 ```
 
-## 说明
+CI runs `verify.mjs` on every push and PR with **no API keys** ([workflow](.github/workflows/check.yml)), plus a weekly advisory drift check.
 
-- 价格是估算（fal 按图、Replicate 按 quality/resolution 档），实际以控制台 Billing 为准。
-- `background: transparent`：gpt2 两通道均不支持（fal 会静默忽略、replicate 枚举无 transparent）；透明底走白底生成 + `cutout.mjs`。
-- 密钥安全：只放环境变量或被 gitignore 的 token 文件；泄露请立即轮换。
+## Part of a family
+
+| Repo | What it does |
+|---|---|
+| [video-forge](https://github.com/x-rush/video-forge) | video generation, TTS, ASR, ffmpeg assembly — 41 fal ops + 16 Replicate ops |
+| [music-forge](https://github.com/x-rush/music-forge) | songs / BGM / stems / ASR timing (Suno + Mureka) |
+| [forge-core](https://github.com/x-rush/forge-core) | shared zero-dependency core: transports, price parsing, token-free harvesting |
+| [photo-retouch](https://github.com/x-rush/photo-retouch) | password-free portrait retouching methodology on top of this engine |
+| [feature-pipeline](https://github.com/x-rush/app-dev-workflow) | how the agent workflow that produced all of the above is gated |
+
+By [@xrushai](https://x.com/xrushai) · [x-rush.ai](https://x-rush.ai) · [中文 README](README.zh.md)
+
+## Notes
+
+- Prices are estimates unless the provider reports `usage.cost`; the console is authoritative.
+- `background: transparent` is unsupported by both channels for gpt2 (fal silently ignores it) — generate on white and use `cutout.mjs`.
+- Secrets go in env vars or a gitignored token file; rotate immediately if leaked.
 - License: MIT
