@@ -1,0 +1,39 @@
+name: Model or parameter request
+description: Ask for a model, endpoint, or parameter to be added to the registry
+labels: [registry]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Adding a model is usually a JSON edit — include the endpoint id and a link to its schema/price page, and it can be verified without spending money.
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: e.g. google/nano-banana-2.1, alibaba/wan-3, chirp-v6
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Channel
+      options: [fal, replicate, acedata, useapi, other]
+    validations:
+      required: true
+  - type: input
+    id: op
+    attributes:
+      label: Operation
+      description: text-to-x / x-to-x / edit / other
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: What does this model do that the current ones cannot?
+    validations:
+      required: true
+  - type: input
+    id: schema
+    attributes:
+      label: Schema or price reference
+      description: Link to the provider's API docs or model page

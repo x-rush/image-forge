@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in the CLI, a provider, or the registry behaves wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Two things make this fast to act on: the exact command (with `--dry-run` if the issue is pre-flight), and what you expected vs got.
+        Do **not** paste API keys — redact them.
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The exact command you ran (add `--dry-run` where possible so it is reproducible without spending money)
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Paste the output, including the exit code
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: `git -C <skill> rev-parse --short HEAD`, plus Node and OS
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Channel
+      options: [fal, replicate, both, not channel-specific]
