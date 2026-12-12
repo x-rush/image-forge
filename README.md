@@ -12,6 +12,20 @@ fal.ai is the default channel, Replicate is a first-class one — same registry,
 
 <p align="center"><sub>The same prompt through both channels. Left: fal, 22.0s, $0.0511 measured. Right: Replicate, 20.7s, $0.0336 — 34% cheaper on this model. Numbers from a real run, not a datasheet.</sub></p>
 
+## Install (Agent Skills channel)
+
+```bash
+npx skills add x-rush/image-forge -y        # installs into .agents/skills/ for Claude Code, Codex, Cursor, Copilot, Gemini CLI, Cline, …
+```
+
+Verify the CLI is installed and find the entry points before spending anything:
+
+```bash
+node .agents/skills/image-forge/scripts/verify.mjs   # offline, no API keys
+node .agents/skills/image-forge/scripts/gen-image.mjs --check    # zero-cost credential probe
+```
+
+
 ## Why this exists
 
 Most "AI image CLI" tools are a thin wrapper around one provider. The interesting decisions in real use are not *which model* but **which channel, at what price, with what failure behaviour** — and that is what this engine models:
@@ -121,6 +135,19 @@ CI runs `verify.mjs` on every push and PR with **no API keys** ([workflow](.gith
 | [feature-pipeline](https://github.com/x-rush/app-dev-workflow) | how the agent workflow that produced all of the above is gated |
 
 By [@xrushai](https://x.com/xrushai) · [x-rush.ai](https://x-rush.ai) · [中文 README](README.zh.md)
+
+## Security and trust
+
+Skills run with the permissions of your agent, so here is exactly what this skill does and does not do:
+
+- **Network**: only the generation providers (fal, Replicate, and the music/ASR providers), over HTTPS. No analytics, no telemetry, no third-party endpoints.
+- **Files**: writes only to the output directory you pass with `--out`, plus the ledger `scripts/gen-log.jsonl` and budget file `scripts/budget.json`.
+- **Credentials**: read from environment variables, a gitignored token file, or `~/.dsh/keys/<channel>`. They are never logged, never written into artifacts, and never sent anywhere except the provider they belong to.
+- **Money**: every paid call is preceded by an estimate; `--dry-run` and `--check` are free and offline; a monthly budget can hard-block (exit 2).
+- **No shell-out beyond `ffmpeg`/`ffprobe`** for local media work, invoked with argument arrays (never string concatenation).
+
+Audit the code before installing: it is a few hundred lines of plain ESM per script, no dependencies, no build step.
+
 
 ## Notes
 
