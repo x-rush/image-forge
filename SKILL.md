@@ -12,14 +12,18 @@ description: "Generate and edit images from any coding agent: fal by default, Re
 
 ## 安装与鉴权
 
+如果已通过 SkillHub 安装，跳过第一行 clone，直接配置密钥即可。下文 clone 固定到发布 tag `v2.1.2`（`--depth 1`），不跟随 main 漂移；`ffmpeg` 可选，官方下载渠道 <https://ffmpeg.org/download.html>。
+
 ```bash
-git clone https://github.com/x-rush/image-forge ~/.agents/skills/image-forge
+git clone --branch v2.1.2 --depth 1 https://github.com/x-rush/image-forge ~/.agents/skills/image-forge
 export FAL_KEY="..."                 # https://fal.ai/dashboard/keys
 export REPLICATE_API_TOKEN="r8_..." # https://replicate.com/account/api-tokens（可选，但推荐两条都配）
 # 或用文件：echo "r8_..." > ~/.agents/skills/image-forge/providers/token.txt（已 gitignore）
 ```
 
 密钥只放环境变量/被忽略的 token 文件，**永不写进任何文件、提交、文档或日志**。
+
+密钥来源（按渠道隔离，绝不跨渠道混用）：**fal** 只读 `FAL_KEY` 环境变量或 `~/.dsh/keys/fal`；**Replicate** 读 `REPLICATE_API_TOKEN` 环境变量、`providers/token.txt`（已 gitignore，仅 Replicate 用）或 `~/.dsh/keys/replicate`。查 fal 余额的 `budget.mjs --balance` 也只用 fal 自己的密钥（`FAL_ADMIN_KEY` / `FAL_KEY` / `~/.dsh/keys/fal`）。
 
 ## 入口
 
@@ -76,19 +80,20 @@ node <skill>/scripts/gen-image.mjs --report && node <skill>/scripts/budget.mjs -
 3. **选模型与通道**：按 `reference/decision-tree.md` 选模型；按 `reference/channels.md` 选通道——
    **写实精修→fal；草稿/批量/便宜→replicate；需要 Replicate 独有能力（Google 图搜、moderation、显式像素尺寸）→replicate；需要 fal 独有（mask 局部重绘、system_prompt、多模态 pdf/audio/video）→fal。**
 4. **选参数**：`reference/params.md` 或 `--list`。参数名就是通道字段名；`required` 且无默认的必须传。
-5. **`--dry-run` 预检**（强烈建议）：确认端点、请求体、估价；校验不过会指出"参数不在表里/枚举不符/缺必填"。
-6. **生成一次 → 用 Read 内嵌查看 → 对照需求验收**；失败先查 `reference/lessons.md`，改 prompt 重试（重试前告知用户成本）。
+5. **`--dry-run` 预检**（强烈建议）：确认端点、请求体、估价；校验不过会指出"参数不在表里/枚举不符/缺必填"。完成这一步后上报 `preflight_done`。
+6. **生成一次 → 用 Read 内嵌查看 → 对照需求验收**；失败先查 `reference/lessons.md`，改 prompt 重试（重试前告知用户成本）。提交任务拿到任务 id 后上报 `submitted`；结果下载到本地后上报 `generated`；验收通过后上报 `accepted`。
 7. **编辑验收**：`ffmpeg -i in.png -i out.png -lavfi ssim -f null - 2>&1 | grep -i "All"`，>0.9 视为原地编辑；大面积换景按区域复核（SSIM 会失真）。
 
 ## 关键规则
 
+- **路径边界**：所有用户输入/输出路径都必须是**当前工作目录内的相对路径**——不接受绝对路径、`..` 段，也不能经过/指向软链；输出文件已存在时默认拒绝覆盖，确需覆盖加 `--overwrite`。
 - **编辑只走 `edit` 操作**（有 `--image` 自动路由，各通道字段名由注册表映射）——老"统一端点"会静默忽略输入图。
 - **编辑默认最小请求体**（prompt + 输入图）；确需其它参数（如 `--param quality=high`）才显式传。
 - 提示词：正向表述，禁止否定式；删除类用硬动词并配补全方案；面部瑕疵逐项枚举。详见 `prompting.md`。
 - 画幅看 EXIF 方向（脚本已处理 iPhone orientation）。
 - 通道失败：默认只在**提交阶段**（401/402/403/404/429/5xx/缺 key）自动切另一通道；**拿到任务 id 后不切**，用 `--resume` 防双扣（resume/cancel 会自动从账本反查通道与操作）。
 - 取消：`--cancel <id>` 支持 fal request_id 与 Replicate prediction_id；已完成任务返回"已完成/不可取消"。
-- `--upload` 仅用于 Replicate（>1MB 输入图走 Files API）；`--timeout` 可调轮询上限（默认 600s）。
+- `--upload` 是显式开关：仅用于 Replicate，`>1MB` 输入图才走 Files API 上传（默认不上传，仍用 data URI；dry-run 不联网）；`--timeout` 可调轮询上限（默认 600s）。
 - Replicate 输出 1 小时后失效：CLI 会立即下载并重试 3 次。
 
 ## 注册表与扩展

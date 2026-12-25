@@ -22,6 +22,7 @@ import { extname, dirname, resolve, join } from 'node:path';
 import { homedir } from 'node:os';
 import { probeFalAuth, probeReplicateAuth } from '../lib/forge-core.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { safeReadPath, safeWritePath, PathError } from './_safe_path.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL = join(HERE, '..');
@@ -36,6 +37,9 @@ const IMAGE_EXTS = new Set(Object.keys(MIME));
 const die = (msg, code = 2) => { console.error(`❌ ${msg}`); process.exit(code); };
 const usageDie = (msg) => die(msg, 1);
 const ok = (msg) => console.log(msg);
+// 用户输入路径统一走 _safe_path：只允许 cwd 内的相对路径、拒 .. 与软链、写已有文件需 --overwrite。
+const readInputPath = (p, label) => { try { return safeReadPath(p, label); } catch (e) { if (e instanceof PathError) die(e.message); throw e; } };
+const writeOutputPath = (p, label, overwrite) => { try { return safeWritePath(p, { label, overwrite }); } catch (e) { if (e instanceof PathError) die(e.message); throw e; } };
 
 // ---------------- 参数解析 ----------------
 function parseArgs(argv) {
@@ -43,7 +47,7 @@ function parseArgs(argv) {
     params: {}, advanced: null, given: new Set(), dryRun: false, list: false, intent: false, describe: null,
     report: false, resume: null, cancel: null, fallback: true, allowUnknown: false, upload: false,
     size: null, aspect: null, resolution: null, quality: null, format: null, background: null, mask: null,
-    compression: null, seed: null, force: false, timeout: 600000 };
+    compression: null, seed: null, force: false, overwrite: false, timeout: 600000 };
   const num = (v, name) => { const n = Number(v); if (!Number.isFinite(n)) usageDie(`--${name} 需要数字，收到 "${v}"`); return n; };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
@@ -77,6 +81,7 @@ function parseArgs(argv) {
     else if (k === '--compression') a.compression = num(next(), 'compression');
     else if (k === '--seed') a.seed = num(next(), 'seed');
     else if (k === '--force') a.force = true;
+    else if (k === '--overwrite') a.overwrite = true;
     else if (k === '--timeout') a.timeout = num(next(), 'timeout');
     else if (k === '--help' || k === '-h') { a.help = true; }
     else usageDie(`未知参数 ${k}（--help 查看用法）`);
@@ -165,7 +170,7 @@ function applyFlagParams(a, spec) {
     p[k] = a.n;
   }
   if (a.advanced) {
-    const j = JSON.parse(readFileSync(resolve(a.advanced), 'utf8'));
+    const j = JSON.parse(readFileSync(readInputPath(a.advanced, '--advanced-json 文件'), 'utf8'));
     for (const [k, v] of Object.entries(j)) p[k] = v;
   }
   return { params: p, used };
@@ -235,7 +240,7 @@ function estimateUsd(chCfg, opCfg, params, n) {
 
 // ---------------- 请求体 ----------------
 function toDataUri(p) {
-  const abs = resolve(p);
+  const abs = readInputPath(p, '--image/--mask 输入');
   const ext = extname(abs).toLowerCase();
   const mime = MIME[ext];
   if (!mime) usageDie(`不支持的图片格式: ${abs}（支持 png/jpg/jpeg/webp）`);
@@ -359,8 +364,8 @@ function monthSpend() {
 }
 
 // ---------------- 下载 ----------------
-async function downloadAll(images, outBase, expectedN) {
-  const files = [];
+async function downloadAll(images, outBase, expectedN, overwrite = false) {
+  const pending = [];
   for (let i = 0; i < images.length; i++) {
     const img = images[i];
     let bytes;
@@ -377,9 +382,15 @@ async function downloadAll(images, outBase, expectedN) {
     let file = outBase;
     if (images.length > 1 || expectedN > 1) file = outBase.replace(/\.(png|jpe?g|webp)$/i, '') + `-${i + 1}.` + (fmt ?? 'png');
     else if (fmt) file = outBase.replace(/\.(png|jpe?g|webp)$/i, '') + '.' + fmt;
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, bytes);
-    files.push({ file, bytes });
+    pending.push({ file, bytes });
+  }
+  // 先全部校验写路径（cwd 内、非软链、不覆盖已有文件除非 --overwrite），再落盘。
+  for (const f of pending) writeOutputPath(f.file, '--out 输出文件', overwrite);
+  const files = [];
+  for (const f of pending) {
+    mkdirSync(dirname(f.file), { recursive: true });
+    writeFileSync(f.file, f.bytes);
+    files.push({ file: f.file, bytes: f.bytes });
   }
   return files;
 }
@@ -411,7 +422,7 @@ function printHelp() {
 必选:
   --model <${models.join('|')}>   模型别名
   --prompt "<文本>"              提示词（--resume 时可不填）
-  --image <路径>                 编辑输入图（可重复；自动切到 edit 操作）
+  --image <路径>                 编辑输入图（cwd 内相对路径，可重复；自动切到 edit 操作）
   --mask <路径|URL>              局部重绘遮罩（仅支持 mask_url 的端点，如 gpt2/flare 的 fal edit；URL 原样透传）
 
 通道/操作:
@@ -424,9 +435,9 @@ function printHelp() {
   --quality 档                   --format F      --background B
   --compression N                --seed N        --n 数量
   --param k=v                   任意端点参数（可重复；键名用 --list 查）
-  --advanced-json <文件>         合并任意 JSON（仍按 schema 校验）
+  --advanced-json <文件>         合并任意 JSON（cwd 内相对路径，仍按 schema 校验）
   --allow-unknown               放行规格外参数（危险，schema 会静默忽略）
-  --upload                      Replicate >1MB 输入图走 Files API 上传（dry-run 不联网）
+  --upload                      显式开启：Replicate >1MB 输入图走 Files API 上传（默认不上传；dry-run 不联网）
 
 其他:
   --dry-run                     只组装+校验+估价，不提交、不需要 key
@@ -436,6 +447,9 @@ function printHelp() {
   --cancel <id>                  取消任务（fal request_id / replicate prediction_id；ID 可从账本推断 model/通道/操作）
   --timeout <秒>                 轮询超时（默认 600）
   --force                        忽略本地月预算拦截
+  --overwrite                    允许覆盖已存在的输出文件（默认拒绝）
+
+路径: 输入/输出一律相对当前工作目录（cwd），不接受绝对路径、.. 或软链
 
 鉴权: fal → FAL_KEY；replicate → REPLICATE_API_TOKEN 或 providers/token.txt`);
 }
@@ -486,6 +500,8 @@ if (a.help) { printHelp(); process.exit(0); }
 if (a.list) { printCatalog(a.describe); process.exit(0); }
 if (a.report) { report(); process.exit(0); }
 if (a.check) { const code = await runCheck(a); process.exit(code); }
+// 早失败：--out 的路径边界（相对 cwd / 非软链）在任何网络请求前校验；是否覆盖已有文件在下载落盘时按最终扩展名再校验。
+if (a.out) writeOutputPath(a.out, '--out 输出', true);
 
 async function runCheck(a) {
   const channels = a.provider ? [a.provider] : Object.keys(REG.providers ?? {});
@@ -575,7 +591,7 @@ async function main() {
   }
   if (!result) die(`生成失败（${plan.channel}:${plan.op}）：\n${lastErr?.message ?? '未知错误'}`);
 
-  const files = await downloadAll(result.images, a.out ?? `samples/${Date.now()}.png`, a.n);
+  const files = await downloadAll(result.images, a.out ?? `samples/${Date.now()}.png`, a.n, a.overwrite);
   await finish({ result, files }, plan, a, started);
 }
 
@@ -586,7 +602,7 @@ async function resumePlan(plan, a, t0) {
   const result = plan.channel === 'fal'
     ? await provider.resume({ request_id: a.resume, endpoint: plan.endpoint, apiKey: key, timeoutMs: a.timeout, onLog: (m) => console.log('  ' + m) })
     : await provider.resume({ prediction_id: a.resume, apiKey: key, timeoutMs: a.timeout, onLog: (m) => console.log('  ' + m) });
-  const files = await downloadAll(result.images, a.out ?? `samples/${Date.now()}.png`, a.n);
+  const files = await downloadAll(result.images, a.out ?? `samples/${Date.now()}.png`, a.n, a.overwrite);
   return { result, files, t0 };
 }
 

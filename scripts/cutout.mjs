@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import zlib from 'node:zlib';
+import { safeReadPath, safeWritePath, PathError } from './_safe_path.mjs';
 
 // ---------- 输入加载（PNG 直接解；JPEG/WebP 借 ffmpeg 转临时 PNG，机器需装 ffmpeg） ----------
 function decodeAny(path) {
@@ -172,17 +173,34 @@ function resize(img, alpha, size) {
 
 // ---------- 主流程 ----------
 function arg(k, d) { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }
-const inPath = arg('--in'), outPath = arg('--out');
-if (!inPath || !outPath) { console.error('用法: node tools/cutout.mjs --in x.png --out y.png [--size 720] [--tol 22] [--preview 8bc34a]'); process.exit(1); }
+const hasFlag = (k) => process.argv.includes(k);
+const fail = (msg) => { console.error(`❌ ${msg}`); process.exit(2); };
+const inRaw = arg('--in'), outRaw = arg('--out');
+if (!inRaw || !outRaw) { console.error('用法: node scripts/cutout.mjs --in x.png --out y.png [--size 720] [--tol 22] [--preview 8bc34a] [--crop l,t,w,h] [--overwrite]'); process.exit(1); }
+
+// 路径边界：只接受 cwd 内的相对路径（拒绝对路径 / .. / 软链）；输出已有文件需 --overwrite。
+const overwrite = hasFlag('--overwrite');
+let inPath, outPath;
+try { inPath = safeReadPath(inRaw, '--in 输入图'); } catch (e) { if (e instanceof PathError) fail(e.message); throw e; }
+try { outPath = safeWritePath(outRaw, { label: '--out 输出图', overwrite }); } catch (e) { if (e instanceof PathError) fail(e.message); throw e; }
+
 const size = parseInt(arg('--size', '720'), 10);
+if (!Number.isInteger(size) || size < 1 || size > 8192) fail(`--size 需为 1–8192 的整数，收到 ${arg('--size', '720')}`);
 const tol = parseFloat(arg('--tol', '22'));
+if (!Number.isFinite(tol) || tol < 0 || tol > 255) fail(`--tol 需为 0–255 的数字，收到 ${arg('--tol', '22')}`);
 const preview = arg('--preview', null);
+if (preview !== null && !/^#?[0-9a-fA-F]{6}$/.test(preview)) fail(`--preview 需为 6 位十六进制色值（如 8bc34a），收到 ${preview}`);
 
 const t0 = Date.now();
 let img = decodeAny(inPath);
+const origW = img.width, origH = img.height;
 const cropArg = arg('--crop', null);
 if (cropArg) {
-  const [cl, ct, cw, ch] = cropArg.split(',').map(Number);
+  const nums = cropArg.split(',').map(Number);
+  if (nums.length !== 4 || nums.some((n) => !Number.isInteger(n))) fail(`--crop 需为 "left,top,width,height" 四个整数，收到 ${cropArg}`);
+  const [cl, ct, cw, ch] = nums;
+  if (cl < 0 || ct < 0 || cw <= 0 || ch <= 0) fail(`--crop 需满足 left>=0, top>=0, width>0, height>0，收到 ${cropArg}`);
+  if (cl + cw > origW || ct + ch > origH) fail(`--crop 超出原图范围 ${origW}x${origH}：left+width=${cl + cw}, top+height=${ct + ch}`);
   const { width: W, data } = img;
   const out = Buffer.alloc(cw * ch * 4);
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
@@ -190,18 +208,25 @@ if (cropArg) {
     out[d] = data[so]; out[d + 1] = data[so + 1]; out[d + 2] = data[so + 2]; out[d + 3] = data[so + 3];
   }
   img = { width: cw, height: ch, data: out };
-  console.log(`   裁切: left=${cl} top=${ct} ${cw}x${ch}（原图 ${W}x${img.height + ct}）`);
+  console.log(`   裁切: left=${cl} top=${ct} ${cw}x${ch}（原图 ${origW}x${origH}）`);
 }
 const cut = cutout(img, tol);
 let cutCount = 0;
 for (let i = 0; i < cut.alpha.length; i++) if (cut.alpha[i] < 128) cutCount++;
 const final = resize(img, cut.alpha, size);
+
+// 预览输出路径先做边界校验（拒绝软链/越界/默认覆盖），再写正式输出。
+let pOut = null;
+if (preview) {
+  const derived = outRaw.replace(/\.png$/, '') + '.preview.png';
+  try { pOut = safeWritePath(derived, { label: '--preview 预览输出', overwrite }); } catch (e) { if (e instanceof PathError) fail(e.message); throw e; }
+}
 writeFileSync(outPath, encodePNG(final.width, final.height, final.data));
 
-console.log(`✅ ${inPath} -> ${outPath}`);
+console.log(`✅ ${inRaw} -> ${outRaw}`);
 console.log(`   背景 RGB(${cut.bg.join(',')}) 容差 ${tol}，去底 ${(100 * cutCount / (img.width * img.height)).toFixed(1)}%，${size}x${size}，${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
-if (preview) {
+if (pOut) {
   const pv = Buffer.from(final.data); // copy
   const hex = preview.replace('#', '');
   const pr = parseInt(hex.slice(0, 2), 16), pg = parseInt(hex.slice(2, 4), 16), pb = parseInt(hex.slice(4, 6), 16);
@@ -212,7 +237,6 @@ if (preview) {
     pv[i + 2] = Math.round(pv[i + 2] * a + pb * (1 - a));
     pv[i + 3] = 255;
   }
-  const pOut = outPath.replace(/\.png$/, '') + '.preview.png';
   writeFileSync(pOut, encodePNG(final.width, final.height, pv));
   console.log(`   预览(合成 #${hex} 底): ${pOut}`);
 }

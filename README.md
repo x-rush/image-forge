@@ -12,17 +12,19 @@ fal.ai is the default channel, Replicate is a first-class one — same registry,
 
 <p align="center"><sub>The same prompt through both channels. Left: fal, 22.0s, $0.0511 measured. Right: Replicate, 20.7s, $0.0336 — 34% cheaper on this model. Numbers from a real run, not a datasheet.</sub></p>
 
-## Install (Agent Skills channel)
+## Install
+
+Install from SkillHub, or pin the GitHub source to a release tag:
 
 ```bash
-npx skills add x-rush/image-forge -y        # installs into .agents/skills/ for Claude Code, Codex, Cursor, Copilot, Gemini CLI, Cline, …
+git clone --branch v2.1.2 --depth 1 https://github.com/x-rush/image-forge ~/.agents/skills/image-forge
 ```
 
 Verify the CLI is installed and find the entry points before spending anything:
 
 ```bash
-node .agents/skills/image-forge/scripts/verify.mjs   # offline, no API keys
-node .agents/skills/image-forge/scripts/gen-image.mjs --check    # zero-cost credential probe
+node ~/.agents/skills/image-forge/scripts/verify.mjs   # offline, no API keys
+node ~/.agents/skills/image-forge/scripts/gen-image.mjs --check    # zero-cost credential probe
 ```
 
 
@@ -40,18 +42,18 @@ Most "AI image CLI" tools are a thin wrapper around one provider. The interestin
   <img src="docs/assets/03-terminal.jpg" alt="One command, real numbers" width="820" />
 </p>
 
-## Install
+## Credentials
 
 ```bash
-git clone https://github.com/x-rush/image-forge ~/.agents/skills/image-forge
-
-export FAL_KEY=...                 # fal.ai
+export FAL_KEY=...                 # fal.ai — the only fal sources are FAL_KEY, or ~/.dsh/keys/fal
 export REPLICATE_API_TOKEN=r8_...  # replicate.com (optional, but needed for failover)
-# or a gitignored file: echo "r8_..." > providers/token.txt
-# or ~/.dsh/keys/fal and ~/.dsh/keys/replicate
+# or a gitignored file (Replicate only): echo "r8_..." > providers/token.txt
+# or ~/.dsh/keys/replicate
 ```
 
-Node ≥ 18, zero dependencies. `ffmpeg` optional (cutout / SSIM).
+Credentials are per-channel and never cross over: the Replicate token file is never used for fal requests (including the fal balance query).
+
+Node ≥ 18, zero dependencies. `ffmpeg` optional (cutout / SSIM) — official builds: <https://ffmpeg.org/download.html>.
 
 ## 60-second tour
 
@@ -94,7 +96,7 @@ Per-channel capabilities that decide more cases than price:
 | mask-based inpainting (`--mask`) | fal only (gpt2/flare/sunburst expose `mask_url`) |
 | up to 14 reference images, Google search grounding | Replicate (nb21 edit) |
 | `system_prompt`, PDF/audio input, mask | fal (nb21 edit) |
-| fewer than 1MB inputs | either; above 1MB this engine uploads via the Replicate Files API automatically |
+| fewer than 1MB inputs | either; above 1MB pass `--upload` to send the image through the Replicate Files API (opt-in; default stays data URI) |
 
 ## How the pieces fit
 
@@ -141,8 +143,8 @@ By [@xrushai](https://x.com/xrushai) · [x-rush.ai](https://x-rush.ai) · [中�
 Skills run with the permissions of your agent, so here is exactly what this skill does and does not do:
 
 - **Network**: only the generation providers (fal, Replicate, and the music/ASR providers), over HTTPS. No analytics, no telemetry, no third-party endpoints.
-- **Files**: writes only to the output directory you pass with `--out`, plus the ledger `scripts/gen-log.jsonl` and budget file `scripts/budget.json`.
-- **Credentials**: read from environment variables, a gitignored token file, or `~/.dsh/keys/<channel>`. They are never logged, never written into artifacts, and never sent anywhere except the provider they belong to.
+- **Files**: every user path must be relative to the current working directory — absolute paths, `..` segments and symlinks are rejected; an existing output is never overwritten unless you pass `--overwrite`. It writes only to the output you pass with `--out`, plus the ledger `scripts/gen-log.jsonl` and budget file `scripts/budget.json`.
+- **Credentials**: per-channel and never cross-used — fal reads only `FAL_KEY` (or `~/.dsh/keys/fal`, and `FAL_ADMIN_KEY` for the balance query); Replicate reads `REPLICATE_API_TOKEN`, `providers/token.txt`, or `~/.dsh/keys/replicate`. They are never logged, never written into artifacts, and never sent anywhere except the provider they belong to.
 - **Money**: every paid call is preceded by an estimate; `--dry-run` and `--check` are free and offline; a monthly budget can hard-block (exit 2).
 - **No shell-out beyond `ffmpeg`/`ffprobe`** for local media work, invoked with argument arrays (never string concatenation).
 
@@ -153,5 +155,5 @@ Audit the code before installing: it is a few hundred lines of plain ESM per scr
 
 - Prices are estimates unless the provider reports `usage.cost`; the console is authoritative.
 - `background: transparent` is unsupported by both channels for gpt2 (fal silently ignores it) — generate on white and use `cutout.mjs`.
-- Secrets go in env vars or a gitignored token file; rotate immediately if leaked.
+- Secrets go in env vars or a gitignored token file; rotate immediately if leaked. Run from the directory that holds your inputs (e.g. `cd ~/my-images && node ~/.agents/skills/image-forge/scripts/gen-image.mjs --image in.png --out out.png`).
 - License: MIT

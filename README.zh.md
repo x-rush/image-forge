@@ -13,13 +13,13 @@
 ## 安装
 
 ```bash
-git clone https://github.com/x-rush/image-forge ~/.agents/skills/image-forge
+git clone --branch v2.1.2 --depth 1 https://github.com/x-rush/image-forge ~/.agents/skills/image-forge
 export FAL_KEY=...                 # fal.ai
 export REPLICATE_API_TOKEN=r8_...  # replicate.com（可选；但两条通道都配才能 failover）
 # Replicate 也可用文件：echo "r8_..." > providers/token.txt（gitignore）
 ```
 
-Node ≥ 18；`ffmpeg` 可选（抠图/SSIM 用）。
+Node ≥ 18；`ffmpeg` 可选（抠图/SSIM 用），官方下载 <https://ffmpeg.org/download.html>。
 
 ## 用法
 
@@ -82,12 +82,13 @@ image-forge/
 ```bash
 node scripts/verify.mjs                                     # registry↔schema + 全操作 dry-run + 文档卫生
 node scripts/gen-params-doc.mjs                             # 注册表 -> params.md
-node scripts/harvest-replicate.mjs --check reference/replicate-schemas.json   # 漂移检查
+node scripts/harvest-replicate.mjs --check                    # 漂移检查（读取默认存档）
 ```
 
 ## 说明
 
 - 价格是估算（fal 按图、Replicate 按 quality/resolution 档），实际以控制台 Billing 为准。
 - `background: transparent`：gpt2 两通道均不支持（fal 会静默忽略、replicate 枚举无 transparent）；透明底走白底生成 + `cutout.mjs`。
-- 密钥安全：只放环境变量或被 gitignore 的 token 文件；泄露请立即轮换。
+- 密钥安全：按渠道隔离——fal 只读 `FAL_KEY` 或 `~/.dsh/keys/fal`（余额查询用 `FAL_ADMIN_KEY`）；Replicate 读 `REPLICATE_API_TOKEN`、`providers/token.txt` 或 `~/.dsh/keys/replicate`。泄露请立即轮换。
+- 路径安全：所有输入/输出都必须是**当前工作目录内的相对路径**（拒绝绝对路径、`..` 与软链）；已有输出文件默认不覆盖，确需覆盖加 `--overwrite`。请先 `cd` 到放素材的目录再运行。
 - License: MIT

@@ -5,9 +5,9 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -18,7 +18,8 @@ const REP = JSON.parse(readFileSync(join(ROOT, 'reference', 'replicate-schemas.j
 const VERBOSE = process.argv.includes('-v');
 // 自建夹具（不依赖 /tmp 里别人留下的文件；无 ffmpeg 时跳过需要媒体输入的 dry-run）
 function ensureFixturePng() {
-  const dir = join(tmpdir(), 'image-forge-verify');
+  // 夹具放在 skill 目录内（.verify-tmp/），这样 --image 是 cwd 内的相对路径，符合 CLI 的路径边界规则。
+  const dir = join(ROOT, '.verify-tmp');
   const png = join(dir, 'input.png');
   if (existsSync(png)) return png;
   mkdirSync(dir, { recursive: true });
@@ -60,7 +61,7 @@ for (const [alias, m] of Object.entries(REG.models)) {
     for (const [op, oc] of Object.entries(cfg.ops)) {
       const args = ['scripts/gen-image.mjs', '--model', alias, '--provider', ch, '--op', op, '--dry-run'];
       if (oc.inputs?.prompt) args.push('--prompt', 'verify prompt');
-      if (oc.inputs?.images) { if (!FIX_PNG) { good(`${alias}/${ch}/${op} dry-run(跳过媒体输入)`); continue; } args.push('--image', FIX_PNG); }
+      if (oc.inputs?.images) { if (!FIX_PNG) { good(`${alias}/${ch}/${op} dry-run(跳过媒体输入)`); continue; } args.push('--image', relative(ROOT, FIX_PNG)); }
       for (const [k, sp] of Object.entries(oc.params)) if (sp.required && sp.default === undefined) args.push('--param', `${k}=${sample(oc, k)}`);
       const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8' });
       if (r.status !== 0) bad(`${alias}/${ch}/${op} dry-run 失败: ${(r.stderr || r.stdout).trim().split('\n').slice(0, 2).join(' | ')}`);
@@ -96,5 +97,6 @@ const text = docs.filter((f) => existsSync(join(ROOT, f))).map((f) => readFileSy
 for (const badStr of ['flux-schnell', 'EDIT_MAP', 'MODEL_IDS', 'gen-image.js', 'cutout.js', '_template.mjs']) if (text.includes(badStr)) bad(`文档仍含过期引用: ${badStr}`);
 good('文档卫生');
 
+try { rmSync(join(ROOT, '.verify-tmp'), { recursive: true, force: true }); } catch {}
 console.log(`\n${fails ? '❌' : '✅'} verify: ${checks} 项通过, ${fails} 项失败`);
 process.exit(fails ? 2 : 0);

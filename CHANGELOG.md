@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.1.2 — 2026-12-25
+
+- **路径边界（审核 S2）**：`gen-image.mjs` / `cutout.mjs` 的用户输入输出只接受当前工作目录内的相对路径——拒绝绝对路径、`..` 段与软链。
+- **防覆盖**：输出文件已存在时默认拒绝，确需覆盖加 `--overwrite`；`cutout --crop` 增加范围/类型校验（拒越界、非整数）；`cutout --preview` 同受边界保护。
+- **修掉跨渠道密钥**：`budget.mjs --balance` 查 fal 余额时不再读 `providers/token.txt`（那是 Replicate 的令牌），只用 `FAL_ADMIN_KEY` / `FAL_KEY` 或 `~/.dsh/keys/fal`。
+- **安装说明**：clone 固定 tag `v2.1.2`（`--depth 1`），补 ffmpeg 官方下载渠道；`--upload` 明确为显式开关（>1MB 输入图走 Replicate Files API）。
+- `harvest-fal.mjs` / `harvest-replicate.mjs` 的 `--out` 限定在 skill 目录内并需 `--overwrite` 才覆盖存档。
+
 ## v2.1.1 — 2026-12-11
 
 - `--check` 体检：零成本密钥探测（fal 只读 status / Replicate /v1/account），生成渠道不可用 exit 2

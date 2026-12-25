@@ -1,0 +1,45 @@
+{
+  "code": "image-forge",
+  "version": "2.1.2",
+  "type": "skill",
+  "source": "生财 SkillHub",
+  "url": "https://scys.com/skillhub/skills/skl_image-forge",
+  "displayName": "AI 生图与改图引擎",
+  "description": "多通道 AI 生图/改图引擎（fal 默认 + Replicate 一等通道）：文生图、指令式编辑、抠图、花费预算。",
+  "examplePrompts": [
+    "帮我生成一张 1024×1024 的小红书封面：暖色调，一只橘猫坐在窗台上，午后逆光，35mm 纪实摄影",
+    "把这张人像精修一下：去掉背景杂物、均匀肤色，保留五官和构图不变",
+    "用同一句 prompt 分别走 fal 和 Replicate 生成两张图，比较价格和耗时",
+    "把这批商品图的白底换成透明 PNG"
+  ],
+  "itCanHelpYou": [
+    "用一句话让 AI 直接出图：小红书封面、公众号配图、电商主图、海报、头像、插画",
+    "给图片下达修改指令：去杂物、换背景、统一光线、精修人像，并保留原构图",
+    "两条通道比价：fal 与 Replicate 同一 prompt 各出一张，自动记账",
+    "白底图一键抠成透明 PNG，并设置月预算防止花超"
+  ],
+  "dependsOn": [],
+  "runEvents": [
+    {
+      "key": "preflight_done",
+      "name": "预检完成",
+      "when": "完成 --dry-run 预检后"
+    },
+    {
+      "key": "submitted",
+      "name": "任务已提交",
+      "when": "生成任务提交成功并拿到任务 id 后"
+    },
+    {
+      "key": "generated",
+      "name": "结果已下载",
+      "when": "生成结果下载到本地后"
+    },
+    {
+      "key": "accepted",
+      "name": "验收通过",
+      "when": "按用户需求验收通过后"
+    }
+  ],
+  "changelog": "修复审核问题：所有用户路径限定在当前工作目录内，拒绝绝对路径/../软链，输出默认不覆盖（需 --overwrite）；fal 余额查询不再读 Replicate 的 token.txt；安装说明固定 v2.1.2 tag 并补 ffmpeg 官方来源；明确 --upload 为显式开关。"
+}

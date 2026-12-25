@@ -2,11 +2,12 @@
 /**
  * Replicate 公开页 schema/价格采集（免 token）— 抓取实现见 lib/forge-core.mjs（harvestReplicateSlug）
  *
- * 用法：node harvest-replicate.mjs [--out reference/replicate-schemas.json] [--check] [--slug owner/name]
+ * 用法：node harvest-replicate.mjs [--out reference/replicate-schemas.json] [--check] [--slug owner/name] [--overwrite]
+ * --out 只接受 skill 目录内相对路径；写已有存档需 --overwrite。
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, lstatSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve, relative, isAbsolute, sep } from 'node:path';
 import { harvestReplicateSlug } from '../lib/forge-core.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -21,10 +22,31 @@ const SLUGS = [
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : d; };
 const OUT = opt('--out', 'reference/replicate-schemas.json');
-const OUT_PATH = OUT.startsWith('/') ? OUT : join(ROOT, OUT);
+const OUT_PATH = safeOutPath(OUT);
 const ONE = opt('--slug');
 const CHECK = argv.includes('--check');
 const slugs = ONE ? [ONE] : SLUGS;
+
+const OVERWRITE = argv.includes('--overwrite');
+// --out 只能落在 skill 目录内（默认就是 reference/...）：拒绝对路径、.. 段与软链；写已有文件需 --overwrite。
+function safeOutPath(raw) {
+  const fail = (msg) => { console.error(`✗ ${msg}`); process.exit(2); };
+  if (typeof raw !== 'string' || !raw.trim()) fail('--out 为空');
+  if (isAbsolute(raw)) fail(`--out 必须是 skill 目录内的相对路径（如 reference/...），收到 ${raw}`);
+  if (raw.split(/[\\/]+/).includes('..')) fail(`--out 禁止 .. 段（收到 ${raw}）`);
+  const abs = resolve(ROOT, raw);
+  const rel = relative(ROOT, abs);
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) fail(`--out 越出 skill 目录（收到 ${raw}）`);
+  let cur = ROOT;
+  for (const part of rel.split(sep).filter(Boolean)) {
+    cur = join(cur, part);
+    let st;
+    try { st = lstatSync(cur); } catch (e) { if (e.code === 'ENOENT') break; throw e; }
+    if (st.isSymbolicLink()) fail(`--out 不能经过或指向软链（收到 ${raw}）`);
+    if (!st.isDirectory() && cur !== abs) fail(`--out 的上级不是目录：${cur}`);
+  }
+  return abs;
+}
 
 const models = {};
 for (const slug of slugs) {
@@ -53,6 +75,7 @@ if (CHECK) {
   console.log(diffs.length ? `⚠️ 漂移 ${diffs.length} 项:\n  ` + diffs.join('\n  ') : '✅ 无漂移');
   process.exit(diffs.length ? 2 : 0);
 } else {
+  if (existsSync(OUT_PATH) && !OVERWRITE) { console.error(`✗ 存档已存在：${OUT}；确需覆盖请加 --overwrite`); process.exit(2); }
   writeFileSync(OUT_PATH, JSON.stringify(payload, null, 1));
   console.log(`\n写出 ${OUT}（${Object.keys(models).length} 个模型）`);
 }
